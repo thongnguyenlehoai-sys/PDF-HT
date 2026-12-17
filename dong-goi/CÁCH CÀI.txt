@@ -1,0 +1,31 @@
+CÀI PDF-HT TRÊN MÁY MAC
+
+Cần: máy Mac chip Apple (M1, M2, M3, M4…), macOS 13 trở lên.
+Không dùng được trên Windows và máy Mac chip Intel.
+
+
+CÁCH CÀI
+
+1. Kéo biểu tượng PDF-HT vào thư mục Applications (Ứng dụng).
+2. Mở thư mục Ứng dụng, nháy đúp PDF-HT.
+
+
+LẦN ĐẦU BỊ MÁY CHẶN THÌ LÀM SAO?
+
+Máy có thể báo "Không thể mở PDF-HT" vì phần mềm chưa đăng kí với Apple.
+Chỉ mở khi quý thầy cô nhận tệp này từ người quen biết.
+
+1. Bấm "Xong" để đóng thông báo. Đừng bấm "Chuyển vào Thùng rác".
+2. Mở Cài đặt hệ thống > Quyền riêng tư & Bảo mật.
+3. Kéo xuống dưới, cạnh dòng nói về PDF-HT, bấm "Vẫn mở".
+4. Nhập mật khẩu máy nếu được hỏi.
+
+Chỉ phải làm một lần.
+
+
+LƯU Ý
+
+- Chuyển Word, Excel, PowerPoint sang PDF: máy phải có Microsoft Office.
+  Lần đầu máy hỏi quyền điều khiển Word thì bấm "Cho phép".
+- Mở PDF mặc định bằng PDF-HT: vào thẻ Trợ giúp > Đặt làm mặc định.
+- Gỡ phần mềm: kéo PDF-HT từ thư mục Ứng dụng vào Thùng rác.

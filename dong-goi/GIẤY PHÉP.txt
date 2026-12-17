@@ -1,0 +1,18 @@
+GIẤY PHÉP PDF-HT
+
+PDF-HT là phần mềm tự do, phát hành theo Giấy phép Công cộng GNU Affero
+phiên bản 3 (AGPL-3.0). Ai cũng được dùng, sao chép, sửa và chia sẻ,
+miễn là gửi kèm mã nguồn và giữ nguyên giấy phép này.
+
+Phần mềm được cung cấp "như hiện có", KHÔNG KÈM BẢO ĐẢM nào.
+
+Mã nguồn đầy đủ: tệp "Mã nguồn.zip" đi kèm bộ cài này.
+Toàn văn giấy phép: https://www.gnu.org/licenses/agpl-3.0.html
+
+Thành phần mã nguồn mở được dùng:
+- MuPDF / PyMuPDF (Artifex Software): AGPL-3.0
+- Qt / PySide6: LGPL-3.0
+- OpenCV, cryptography: Apache-2.0
+- python-docx, python-pptx, openpyxl, pyHanko, ziamath, fontTools, PyObjC: MIT
+- NumPy: BSD
+- Font Latin Modern: GUST Font License
