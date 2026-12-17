@@ -52,7 +52,6 @@ jobs:
         shell: pwsh
         env:
           PDFHT_KQ: ${{ github.workspace }}\build\kq.txt
-          PDFHT_KT_CANH_BAO: OCR
         run: |
           python -c "import pymupdf as f; d=f.open(); [d.new_page().insert_text((72,100+40*k),'Tieng Viet thu nghiem dong %d' % k, fontsize=18) for k in range(12)]; d.save('build/de.pdf')"
           $p = Start-Process build\dist\PDF-HT\PDF-HT.exe -ArgumentList '--tu-kiem-tra', "$env:GITHUB_WORKSPACE\build\de.pdf" -Wait -PassThru

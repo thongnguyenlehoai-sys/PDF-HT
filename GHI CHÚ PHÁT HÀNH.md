@@ -1,3 +1,2 @@
-- **Có bản cho Windows** (Windows 10, 11 – máy 64-bit).
-- **Tự cập nhật**: mỗi ngày PDF-HT tự hỏi có bản mới không; có thì bấm *Cập nhật ngay* là xong. Hoặc vào Trợ giúp → Kiểm tra cập nhật.
-- Cột trang bên trái: dùng phím mũi tên ↑ ↓ thì trang bên phải nhảy theo (cả dấu trang, kết quả tìm, chú thích).
+- Windows: sửa lỗi **nhận dạng chữ (OCR)** không chạy.
+- Từ bản này PDF-HT tự báo khi có bản mới (Trợ giúp → Kiểm tra cập nhật).
