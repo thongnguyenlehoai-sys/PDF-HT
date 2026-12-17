@@ -180,12 +180,13 @@ $s = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Stor
 $d = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])
 $b = Await ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
 $r = Await ($e.RecognizeAsync($b)) ([Windows.Media.Ocr.OcrResult])
-$W = [double]$d.PixelWidth; $H = [double]$d.PixelHeight
+# (PowerShell không phân biệt chữ hoa/thường trong tên biến: đặt tên khác hẳn nhau)
+$rongAnh = [double]$d.PixelWidth; $caoAnh = [double]$d.PixelHeight
 Write-Output ('LANG ' + $e.RecognizerLanguage.LanguageTag)
-foreach ($l in $r.Lines) {
-  $x0 = 1e9; $y0 = 1e9; $x1 = 0; $y1 = 0
-  foreach ($w in $l.Words) { $q = $w.BoundingRect; $x0 = [Math]::Min($x0, $q.X); $y0 = [Math]::Min($y0, $q.Y); $x1 = [Math]::Max($x1, $q.X + $q.Width); $y1 = [Math]::Max($y1, $q.Y + $q.Height) }
-  Write-Output (ConvertTo-Json -Compress @($l.Text, ($x0 / $W), ($y0 / $H), ($x1 / $W), ($y1 / $H)))
+foreach ($dong in $r.Lines) {
+  $x0 = 1e9; $y0 = 1e9; $x1 = 0.0; $y1 = 0.0
+  foreach ($tu in $dong.Words) { $q = $tu.BoundingRect; $x0 = [Math]::Min($x0, [double]$q.X); $y0 = [Math]::Min($y0, [double]$q.Y); $x1 = [Math]::Max($x1, [double]($q.X + $q.Width)); $y1 = [Math]::Max($y1, [double]($q.Y + $q.Height)) }
+  Write-Output (ConvertTo-Json -Compress @([string]$dong.Text, ($x0 / $rongAnh), ($y0 / $caoAnh), ($x1 / $rongAnh), ($y1 / $caoAnh)))
 }
 $s.Dispose()'''
 
