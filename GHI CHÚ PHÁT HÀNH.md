@@ -1,2 +1,2 @@
-- Windows: sửa lỗi **nhận dạng chữ (OCR)** không chạy.
-- Từ bản này PDF-HT tự báo khi có bản mới (Trợ giúp → Kiểm tra cập nhật).
+- Sửa lỗi **tự cập nhật** không tải được bản mới từ GitHub.
+- Ai đang dùng bản 1.2 hoặc 1.2.1: tải và cài bản này một lần bằng tay; từ đây về sau PDF-HT tự cập nhật.

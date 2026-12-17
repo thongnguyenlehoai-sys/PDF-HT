@@ -67,6 +67,8 @@ class Updater(QObject):
         super().__init__(win)
         self.win = win
         self.net = QNetworkAccessManager(self)
+        # GitHub chuyển hướng tệp tải về sang máy chủ khác: phải đi theo (đặt trên từng yêu cầu thì PySide bỏ qua)
+        self.net.setRedirectPolicy(QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
         self.s = QSettings("PDF-HT", "PDF-HT")
         self.busy = False
 
@@ -189,7 +191,6 @@ class UpdateDialog(QDialog):
         self.sha = hashlib.sha256()
         q = QNetworkRequest(QUrl(self.asset["browser_download_url"]))
         q.setRawHeader(b"User-Agent", b"PDF-HT")
-        q.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute, QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
         self.reply = self.up.net.get(q)
         self.reply.readyRead.connect(self._chunk)
         self.reply.downloadProgress.connect(self._prog)
