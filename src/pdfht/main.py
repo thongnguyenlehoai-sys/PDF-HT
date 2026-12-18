@@ -25,10 +25,10 @@ if __name__ == "__main__" and "--job" in sys.argv:
     job()
 
 import pymupdf as fitz
-from PySide6.QtCore import Qt, QRectF, QPointF, QSize, QTimer, QSettings, QEvent, Signal, QPoint, QVariantAnimation
+from PySide6.QtCore import Qt, QRectF, QPointF, QSize, QTimer, QSettings, QEvent, Signal, QPoint, QVariantAnimation, QObject
 from PySide6.QtGui import QPainter, QColor, QLinearGradient, QFont, QPen, QAction, QKeySequence, QShortcut, QIcon, QPixmap, QActionGroup
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QLabel, QTabBar, QSplitter, QComboBox, QSpinBox,
-                               QScrollArea, QFrame, QFileDialog, QMessageBox, QMenu, QInputDialog, QLineEdit, QColorDialog, QDoubleSpinBox, QGridLayout, QSizePolicy)
+                               QScrollArea, QFrame, QFileDialog, QMessageBox, QMenu, QInputDialog, QLineEdit, QColorDialog, QDoubleSpinBox, QGridLayout, QSizePolicy, QBoxLayout)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from pdfht import theme, icons, ops, fonts, annots, macos, nen
 from pdfht.capnhat import Updater
@@ -87,11 +87,21 @@ class Header(QWidget):
 
     def add_tab(self, t, on):
         b = PopButton(t, None, "tab", checkable=True, on=on)
+        b.installEventFilter(self)
         self.tabs.append(b)
         self.hl.addWidget(b)
 
+    def eventFilter(self, o, e):
+        if e.type() == QEvent.Type.MouseButtonDblClick and o in self.tabs:   # nháy đúp tên thẻ: thu gọn / mở lại (như Word)
+            self.win.toggle_collapse()
+            return True
+        return super().eventFilter(o, e)
+
     def done(self):
         self.hl.addStretch()
+        self.mode = PopButton("", "up", "tab", "Thu gọn / mở rộng thanh công cụ", menu=self.win.rmode_menu)
+        self.mode.setFixedSize(40, 36)
+        self.hl.addWidget(self.mode)
 
     def set_inset(self, x):
         self.inset = x
@@ -144,12 +154,14 @@ class Header(QWidget):
         p.drawText(r, Qt.AlignmentFlag.AlignCenter, "v" + VERSION)
         v = self.win.view()
         right = self.tabs[-1].geometry().right() if self.tabs else 0
+        if self.tabs and self.mode.x() - right < 60:
+            v = None
         if v:
             f.setPixelSize(12)
             f.setWeight(QFont.Weight.Medium)
             p.setFont(f)
             p.setPen(QColor(255, 235, 240, 210))
-            r = QRectF(right + 16, 0, self.width() - right - 34, self.height() + 4)
+            r = QRectF(right + 16, 0, self.width() - right - 34 - 44, self.height() + 4)
             t = p.fontMetrics().elidedText(("• " if v.doc.dirty else "") + v.doc.title, Qt.TextElideMode.ElideMiddle, int(r.width()))
             p.drawText(r, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, t)
 
@@ -168,6 +180,7 @@ class RibbonPage(QScrollArea):
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.rows = []
         self.w = QWidget()
         self.h = QHBoxLayout(self.w)
         self.h.setContentsMargins(8, 2, 8, 0)
@@ -220,7 +233,9 @@ class RibbonPage(QScrollArea):
         for it in items:
             h.addLayout(it) if isinstance(it, (QGridLayout, QHBoxLayout, QVBoxLayout)) else h.addWidget(it)
         v.addLayout(h)
+        self.rows.append(h)
         lb = QLabel(title)
+        lb.setObjectName("nhan_nhom")
         lb.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lb.setStyleSheet(f"color:{theme.MUTED}; font-size:11px;")
         v.addWidget(lb)
@@ -229,9 +244,63 @@ class RibbonPage(QScrollArea):
     def done(self):
         self.h.addStretch()
 
+    def set_gon(self, on):
+        """Kiểu gọn: nút xếp hai tầng thì dàn thành một hàng (và ngược lại)."""
+        def walk(lay):
+            for i in range(lay.count()):
+                c = lay.itemAt(i).layout()
+                if c is None:
+                    continue
+                if isinstance(c, QGridLayout):
+                    flat(c)
+                elif isinstance(c, QVBoxLayout) or getattr(c, "was_v", False):
+                    if not getattr(c, "was_v", False):
+                        c.was_v, c.orig_m, c.orig_s = True, c.contentsMargins(), c.spacing()
+                    m = c.orig_m
+                    c.setDirection(QBoxLayout.Direction.LeftToRight if on else QBoxLayout.Direction.TopToBottom)
+                    c.setSpacing(4 if on else c.orig_s)
+                    c.setContentsMargins(m.left(), 0, m.right(), 0) if on else c.setContentsMargins(m)
+                walk(c)
+
+        def flat(g):
+            if not hasattr(g, "orig"):
+                g.orig = [(g.itemAt(i), g.getItemPosition(i)) for i in range(g.count())]
+            end = {}
+            for _, (r, c, rs, cs) in g.orig:
+                end[r] = max(end.get(r, 0), c + cs)
+            off, k = {}, 0
+            for r in sorted(end):
+                off[r], k = k, k + end[r]
+            while g.count():
+                g.takeAt(0)
+            for it, (r, c, rs, cs) in g.orig:
+                g.addItem(it, 0, off[r] + c, 1, cs) if on else g.addItem(it, r, c, rs, cs)
+            walk(g)
+        for h in self.rows:
+            walk(h)
+
     def wheelEvent(self, e):
         d = e.pixelDelta().x() or e.pixelDelta().y() or e.angleDelta().y() / 2
         self.horizontalScrollBar().setValue(int(self.horizontalScrollBar().value() - d))
+
+
+class PeekWatch(QObject):
+    """Theo dõi cú bấm khi thanh nút đang tạm hiện (chế độ chỉ tên thẻ)."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+
+    def eventFilter(self, o, e):
+        t = e.type()
+        if t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease) and isinstance(o, QWidget) and o.window() is self.win:
+            rb, hd = self.win.ribbon, self.win.header
+            inside = o is rb or rb.isAncestorOf(o)
+            if t == QEvent.Type.MouseButtonPress and not inside and not (o is hd or hd.isAncestorOf(o)):
+                QTimer.singleShot(0, lambda: self.win.peek(False))
+            elif t == QEvent.Type.MouseButtonRelease and isinstance(o, PopButton) and inside and o._menu is None:
+                QTimer.singleShot(120, lambda: self.win.peek(False))
+        return False
 
 
 class RibbonBox(QWidget):
@@ -386,8 +455,11 @@ class Main(Feat, QMainWindow):
         self.side.b_addmark.clicked.connect(self.add_bookmark)
         self.side.b_delmark.clicked.connect(self.del_bookmark)
         self.setAcceptDrops(True)
+        self.reading_on = False
+        self.rprev = "day"
+        self._watch = PeekWatch(self)
         self.set_ribbon(0)
-        self._sync()
+        self.set_rmode(self.o.s.value("rmode", "day"), save=False)
         g = self.o.s.value("geo")
         if g:
             self.restoreGeometry(g)
@@ -486,6 +558,16 @@ class Main(Feat, QMainWindow):
         return m
 
     def _ribbons(self):
+        self.rmode_menu = QMenu(self)
+        self.rmode_acts = {}
+        g = QActionGroup(self)
+        for m, t in self.RMODES.items():
+            a = self.rmode_menu.addAction(t, lambda m=m: self.set_rmode(m))
+            a.setCheckable(True)
+            g.addAction(a)
+            self.rmode_acts[m] = a
+        self.rmode_menu.addSeparator()
+        self.rmode_menu.addAction(nen.keys("Chế độ đọc (ẩn cả cột trang)   ⌘R"), self.reading)
         R, M = self.rb, self.duo
         T = lambda k: (lambda: self.tool(k))
         V = lambda f: (lambda: self.view() and f(self.view()))
@@ -712,9 +794,57 @@ class Main(Feat, QMainWindow):
         self.header.done()
 
     def set_ribbon(self, k):
+        again = self.rstack.currentIndex() == k
         self.rstack.setCurrentIndex(k)
         for j, b in enumerate(self.header.tabs):
             b.setChecked(j == k)
+        if getattr(self, "rmode", "day") == "an" and not self.reading_on:      # đang thu gọn: bấm tên thẻ thì tạm hiện
+            self.peek(not (again and self.ribbon.isVisible()))
+
+    # ------------------------------------------------------------------ thanh công cụ: đầy đủ / gọn / chỉ tên thẻ
+    RMODES = {"day": "Đầy đủ (biểu tượng và chữ)", "gon": "Gọn (chỉ biểu tượng, thấp hơn)", "an": "Chỉ hiện tên thẻ (bấm tên thẻ mới hiện nút)"}
+
+    def set_rmode(self, m, save=True):
+        if m not in self.RMODES:
+            m = "day"
+        self.rmode = m
+        if m != "an":
+            self.rprev = m
+        gon = self.rprev == "gon"
+        for b in self.ribbon.findChildren(PopButton):
+            if b.gon != gon:
+                b.gon = gon
+                b.updateGeometry()
+                b.update()
+        for lb in self.ribbon.findChildren(QLabel, "nhan_nhom"):
+            lb.setVisible(not gon)
+        if getattr(self, "_gon_layout", False) != gon:
+            self._gon_layout = gon
+            for k in range(self.rstack.count()):
+                self.rstack.widget(k).set_gon(gon)
+        self.rstack.setFixedHeight(56 if gon else 102)
+        self.rmode_acts[m].setChecked(True)
+        self.header.mode.ic = "down" if m == "an" else "up"
+        self.header.mode.update()
+        self._peeking = False
+        self.ribbon.setVisible(m != "an" and not self.reading_on and not self.full)
+        if save:
+            self.o.s.setValue("rmode", m)
+            if m == "an":
+                self.say("Thanh công cụ đã thu gọn. Bấm tên thẻ để hiện nút; nháy đúp tên thẻ để mở lại.")
+        self._sync()
+
+    def toggle_collapse(self):
+        self.set_rmode(self.rprev if self.rmode == "an" else "an")
+
+    def peek(self, on):
+        """Chế độ chỉ tên thẻ: tạm hiện thanh nút, tự ẩn khi bấm ra ngoài hoặc bấm xong một nút."""
+        self._peeking = on
+        self.ribbon.setVisible(on)
+        if on:
+            QApplication.instance().installEventFilter(self._watch)
+        else:
+            QApplication.instance().removeEventFilter(self._watch)
 
     def _menus(self):
         mb = self.menuBar()
@@ -741,7 +871,7 @@ class Main(Feat, QMainWindow):
                      ("Tìm và thay thế…", lambda: self.open_find(True), ["Ctrl+Alt+F", "Meta+H"])])
         menu("Xem", [("Phóng to", lambda: self.zoom(1.15), ["Ctrl++", "Ctrl+="]), ("Thu nhỏ", lambda: self.zoom(1 / 1.15), "Ctrl+-"), ("100%", V(lambda v: v.set_zoom(1)), "Ctrl+0"),
                      ("Vừa rộng", V(lambda v: v.set_fit("width")), "Ctrl+1"), ("Vừa trang", V(lambda v: v.set_fit("page")), "Ctrl+2"), None,
-                     ("Chế độ đọc", self.reading, "Ctrl+R"), ("Trình chiếu toàn màn hình", self.present, ["F11", "Ctrl+Meta+F"])])
+                     ("Chế độ đọc", self.reading, "Ctrl+R"), ("Thu gọn / mở thanh công cụ", self.toggle_collapse, "Ctrl+Alt+R"), ("Trình chiếu toàn màn hình", self.present, ["F11", "Ctrl+Meta+F"])])
         menu("Trang", [("Chèn từ tệp…", lambda: self.insert(False)), ("Trang trắng…", lambda: self.insert(True)), ("Tách PDF…", self.split_pdf), ("Trích xuất…", self.extract),
                        ("Thay thế…", self.replace_pages), ("Lưới trang", self.toggle_pagegrid, "Ctrl+G"), ("Đảo ngược", self.reverse_pages), ("Khổ giấy…", self.page_size), None, ("Đánh số trang…", self.number),
                        ("Đầu & chân trang…", self.headfoot), ("Hình mờ…", self.watermark), ("Nền trang…", self.background), None, ("Xoay trang…", self.rotate), ("Xoá trang…", self.del_pages)])
@@ -766,8 +896,10 @@ class Main(Feat, QMainWindow):
                 self.toggle_pagegrid(False)
             elif self.find.isVisible():
                 self.find.close_()
-            elif not self.ribbon.isVisible():
+            elif self.reading_on:
                 self.reading()
+            elif getattr(self, "_peeking", False):
+                self.peek(False)
             elif self.view():
                 self.tool("select")
         else:
@@ -792,7 +924,7 @@ class Main(Feat, QMainWindow):
     def _sync(self):
         v = self.view()
         on = v is not None
-        self.side.setVisible(on and not self.full and self.ribbon.isVisible())
+        self.side.setVisible(on and not self.full and not self.reading_on)
         self.tabs.setVisible(bool(self.views) and not self.full)
         if on:
             n = len(v.doc)
@@ -1762,17 +1894,20 @@ class Main(Feat, QMainWindow):
 
     # ------------------------------------------------------------------ dạy học
     def reading(self):
-        on = self.ribbon.isVisible()
-        self.ribbon.setVisible(not on)
+        self.reading_on = not self.reading_on
+        self.peek(False)
+        self.ribbon.setVisible(not self.reading_on and self.rmode != "an" and not self.full)
         self._sync()
-        if on:
+        if self.reading_on:
             self.say("Chế độ đọc — nhấn Esc hoặc ⌘R để hiện lại.")
 
     def present(self):
         self.full = not self.full
         f = self.full
-        for w in (self.header, self.ribbon, self.status):
+        for w in (self.header, self.status):
             w.setVisible(not f)
+        self.peek(False)
+        self.ribbon.setVisible(not f and self.rmode != "an" and not self.reading_on)
         self._sync()
         if f:
             self._was_max = self.isMaximized()

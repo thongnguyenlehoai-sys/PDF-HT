@@ -1,2 +1,5 @@
-- Sửa lỗi **tự cập nhật** không tải được bản mới từ GitHub.
-- Ai đang dùng bản 1.2 hoặc 1.2.1: tải và cài bản này một lần bằng tay; từ đây về sau PDF-HT tự cập nhật.
+- **Thu gọn thanh công cụ** để có thêm chỗ đọc: bấm nút **˄** ở góc phải thanh tên thẻ và chọn
+  - *Đầy đủ*: biểu tượng kèm chữ (như cũ);
+  - *Gọn*: chỉ biểu tượng, một hàng, thấp gần một nửa (rê chuột lên nút để xem tên);
+  - *Chỉ hiện tên thẻ*: bấm tên thẻ thì nút hiện ra, dùng xong tự ẩn.
+- Nháy đúp tên thẻ (hoặc ⌥⌘R) để thu gọn / mở lại nhanh. PDF-HT nhớ kiểu Thầy chọn.

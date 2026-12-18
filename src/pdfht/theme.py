@@ -92,6 +92,7 @@ class PopButton(QAbstractButton):
         self._h = self._p = 0.0
         self.isz = size or {"ribbon": 23, "icon": 18, "tab": 16, "mini": 17}.get(kind, 16)
         self.pad = 30
+        self.gon = False            # kiểu gọn của thanh công cụ: chỉ biểu tượng, thấp hơn
         self.setCheckable(checkable)
         if tip:
             self.setToolTip(nen.keys(tip))
@@ -143,6 +144,8 @@ class PopButton(QAbstractButton):
         from PySide6.QtGui import QFontMetrics
         fm = QFontMetrics(self._font())
         t = self.text()
+        if self.kind == "ribbon" and self.gon and self.ic:
+            return QSize(46, 46)
         if self.kind == "ribbon":
             ls = t.split("\n")
             return QSize(max(54, max(fm.horizontalAdvance(x) for x in ls) + 18), 70)
@@ -152,7 +155,7 @@ class PopButton(QAbstractButton):
         if self.kind == "tab":
             return QSize(fm.horizontalAdvance(t) + self.pad, 36)
         if self.kind == "mini":
-            return QSize(fm.horizontalAdvance(t) + (24 if self.ic else 0) + 22, 35)
+            return QSize(fm.horizontalAdvance(t) + (24 if self.ic else 0) + 22, 31 if self.gon else 35)
         return QSize(fm.horizontalAdvance(t) + 34 + (22 if self.ic else 0), 40)
 
     minimumSizeHint = sizeHint
@@ -225,7 +228,13 @@ class PopButton(QAbstractButton):
         p.setOpacity(1 if en else .38)
         p.setFont(self._font())
         p.setPen(fg)
-        if self.kind == "ribbon":
+        if self.kind == "ribbon" and self.gon and self.ic:
+            p.drawPixmap(QPointF(r.center().x() - self.isz / 2, r.center().y() - self.isz / 2), icons.pixmap(self.ic, self.isz, main, acc))
+            if self._menu is not None:
+                p.setPen(QPen(QColor(BUR), 1.3))
+                x, y = r.right() - 6, r.bottom() - 7
+                p.drawPolyline([QPointF(x - 2.5, y), QPointF(x, y + 2.5), QPointF(x + 2.5, y)])
+        elif self.kind == "ribbon":
             if self.ic:
                 p.drawPixmap(QPointF(r.center().x() - self.isz / 2, r.top() + 7), icons.pixmap(self.ic, self.isz, main, acc))
             p.drawText(QRectF(r.left(), r.top() + 33, r.width(), r.height() - 34), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
