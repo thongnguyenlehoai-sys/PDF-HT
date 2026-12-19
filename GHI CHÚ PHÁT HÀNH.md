@@ -1,5 +1,2 @@
-- **Menu chuột phải trên Windows** (giống Foxit): chọn một hay nhiều tệp trong File Explorer, bấm chuột phải →
-  - **Ghép thành 1 PDF bằng PDF-HT**: dùng được cho PDF, Word, Excel, PowerPoint và ảnh. Các tệp vào chung một hộp ghép, xếp theo tên (Đề 1, Đề 2, … Đề 10).
-  - **Chuyển sang PDF bằng PDF-HT**: dùng cho Word, Excel, PowerPoint và ảnh.
-  - Trên Windows 11, hai mục này nằm trong **Show more options** (hoặc bấm Shift + F10).
-- Trên Mac: vào thẻ **Trợ giúp → Cài menu chuột phải**, sau đó hai mục này nằm trong chuột phải → **Tác vụ nhanh**.
+- **Kẻ theo thước bằng chuột hoặc bút**: đặt bút sát mép thước kẻ rồi kéo, nét sẽ thẳng đúng theo mép thước (kể cả khi thước đang xoay), không còn bị run tay.
+- **Chuột phải vào hình hoặc nét vẽ để đổi thuộc tính**: kiểu nét (liền, đứt, chấm chấm), độ dày, màu nét, màu nền, mũi tên, độ trong. Chọn nhiều hình rồi chuột phải thì đổi cùng lúc. Đổi xong vẫn hoàn tác (⌘Z / Ctrl+Z) được.

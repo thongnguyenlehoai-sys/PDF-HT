@@ -18,7 +18,10 @@ THEMES = {
     "Bảng xanh": ("inv", "#14432F"), "Ban đêm": ("inv", "#1B1D22"), "Nền đen": ("inv", "#000000"),
 }
 RECT = {"link", "redact", "white", "region", "snap", "area", "sign"}      # công cụ kéo khung
-SEG = {"measure", "callout"}                                              # công cụ kéo đoạn
+SEG = {"measure", "callout"}
+STYLABLE = {fitz.PDF_ANNOT_INK, fitz.PDF_ANNOT_LINE, fitz.PDF_ANNOT_SQUARE, fitz.PDF_ANNOT_CIRCLE, fitz.PDF_ANNOT_POLYGON, fitz.PDF_ANNOT_POLY_LINE}
+MAU = [("Đen", (0, 0, 0)), ("Đỏ", (.86, .15, .15)), ("Xanh dương", (.12, .39, .86)), ("Xanh lá", (.09, .6, .3)), ("Cam", (.95, .55, .1)),
+       ("Tím", (.5, .25, .75)), ("Đỏ đô", (.5, .08, .17)), ("Xám", (.5, .5, .5))]                                              # công cụ kéo đoạn
 DRAW = {"pen", "marker", "line", "arrow", "darrow", "rect", "oval", "tri", "para", "star", "poly"}
 
 
@@ -730,7 +733,11 @@ class PdfView(QAbstractScrollArea):
             if t not in ("pen", "marker"):
                 u = self._snap(i, u)
             self.stroke = dict(page=i, pts=[(u.x, u.y)], tool=t, rec=None)
-            if t == "pen":
+            pj = self._ruler_edge(pos) if t in ("pen", "marker") else None
+            if pj:                                  # bút đặt sát mép thước: kẻ thẳng theo mép
+                u = self.to_U(i, pj(pos))
+                self.stroke.update(pts=[(u.x, u.y)], ruler=pj)
+            elif t == "pen":
                 self.hold.start(650)
 
     def mouseMoveEvent(self, e):
@@ -757,7 +764,10 @@ class PdfView(QAbstractScrollArea):
             s = self.stroke
             i = s["page"]
             u = self.to_U(i, pos)
-            if s["tool"] in ("pen", "marker"):
+            if s.get("ruler"):
+                u = self.to_U(i, s["ruler"](pos))
+                s["pts"] = [s["pts"][0], (u.x, u.y)]
+            elif s["tool"] in ("pen", "marker"):
                 lx, ly = s["pts"][-1]
                 if math.hypot(u.x - lx, u.y - ly) > .8 / self.z:
                     if s["rec"]:
@@ -984,6 +994,10 @@ class PdfView(QAbstractScrollArea):
                 self.viewport().update()
             if o and o.kind == "para":
                 m.addAction("Sửa chữ…", lambda: self.edit_para(i, o.ref, u))
+            if h and h[1] in STYLABLE:                 # hình, nét vẽ: đổi kiểu nét, màu, độ dày… ngay tại chỗ
+                xs = [x.ref for x in self.sel if x.kind == "annot" and x.page == i]
+                self._style_menu(m, i, xs if h[0] in xs else [h[0]])
+                m.addSeparator()
             if o:
                 m.addAction("Nhân bản", self.duplicate)
                 m.addAction("Xoá", self.delete_sel)
@@ -1466,6 +1480,111 @@ class PdfView(QAbstractScrollArea):
         ed.done.connect(fin)
 
     # ------------------------------------------------------------------ vẽ
+    # ------------------------------------------------------------------ đổi kiểu hình bằng chuột phải
+    def _style_menu(self, m, i, xs):
+        pg = self.doc.d[i]
+        aa = [a for a in (pg.load_annot(x) for x in xs) if a]
+        if not aa:
+            return
+        a0 = aa[0]
+        b, c = a0.border or {}, a0.colors or {}
+        w0, dash0 = b.get("width", 1) or 1, list(b.get("dashes") or [])
+        types = {a.type[0] for a in aa}
+        sw = lambda f: lambda: self._restyle(i, xs, f)
+        if len(aa) > 1:
+            m.addSection(f"{len(aa)} hình đang chọn")
+
+        def pick(menu, items, cur, f):
+            for t, v in items:
+                act = menu.addAction(t, sw(lambda a, v=v: f(a, v)))
+                act.setCheckable(True)
+                act.setChecked(cur == v)
+
+        def kieu(a):
+            d = list((a.border or {}).get("dashes") or [])
+            return "liền" if not d else "chấm" if d[0] <= max(1.5, ((a.border or {}).get("width") or 1)) else "đứt"
+        mm = m.addMenu(icons.icon("line", 16), "Kiểu nét")
+        pick(mm, [("━━━  Nét liền", "liền"), ("╍╍╍  Nét đứt", "đứt"), ("┈┈┈  Chấm chấm", "chấm")], kieu(a0), lambda a, v: self._set_dash(a, v))
+        mm = m.addMenu("Độ dày")
+        pick(mm, [(f"{x:g} pt", x) for x in (0.5, 1, 1.5, 2, 3, 4, 6)], round(w0 * 2) / 2, lambda a, v: self._set_width(a, v))
+        mm = m.addMenu("Màu nét")
+        cur = tuple(round(x, 2) for x in (c.get("stroke") or (0, 0, 0)))
+        pick(mm, MAU, next((v for _, v in MAU if tuple(round(x, 2) for x in v) == cur), None), lambda a, v: a.set_colors(stroke=v, fill=(a.colors or {}).get("fill") or None))
+        mm.addSeparator()
+        mm.addAction("Màu khác…", lambda: self._other_color(i, xs, "stroke"))
+        if types & {fitz.PDF_ANNOT_SQUARE, fitz.PDF_ANNOT_CIRCLE, fitz.PDF_ANNOT_POLYGON}:
+            mm = m.addMenu("Màu nền (tô)")
+            fl = c.get("fill")
+            nhat = lambda v: tuple(1 - (1 - x) * .25 for x in v)
+            pick(mm, [("Không tô", None)] + [(t + " nhạt", nhat(v)) for t, v in MAU[1:6]] + [(t + " đậm", v) for t, v in MAU[1:3]],
+                 tuple(fl) if fl else None, lambda a, v: self._set_fill(a, v))
+            mm.addSeparator()
+            mm.addAction("Màu khác…", lambda: self._other_color(i, xs, "fill"))
+        if types & {fitz.PDF_ANNOT_LINE, fitz.PDF_ANNOT_POLY_LINE}:
+            mm = m.addMenu("Mũi tên")
+            le = tuple(a0.line_ends or (0, 0))
+            A, N = fitz.PDF_ANNOT_LE_OPEN_ARROW, fitz.PDF_ANNOT_LE_NONE
+            cur = "0" if not any(le) else "2" if all(le) else "1"
+            pick(mm, [("Không có", "0"), ("Ở cuối", "1"), ("Hai đầu", "2")], cur,
+                 lambda a, v: a.set_line_ends(A if v == "2" else N, A if v != "0" else N) if a.type[0] in (fitz.PDF_ANNOT_LINE, fitz.PDF_ANNOT_POLY_LINE) else None)
+        mm = m.addMenu("Độ trong")
+        op = a0.opacity if 0 <= a0.opacity <= 1 else 1
+        pick(mm, [("Đậm (100%)", 1.0), ("75%", .75), ("50%", .5), ("25%", .25)], round(op * 4) / 4, lambda a, v: a.set_opacity(v))
+
+    @staticmethod
+    def _dashes(w, v):
+        w = max(.5, w)
+        return [] if v == "liền" else [max(3, round(w * 4)), max(2, round(w * 2.5))] if v == "đứt" else [max(1, round(w * .8)), max(2, round(w * 2.2))]
+
+    def _set_dash(self, a, v):
+        b = a.border or {}
+        a.set_border(width=b.get("width", 1) or 1, dashes=self._dashes(b.get("width", 1) or 1, v))
+
+    def _set_width(self, a, w):
+        d = list((a.border or {}).get("dashes") or [])
+        kind = "liền" if not d else "chấm" if d[0] <= max(1.5, (a.border or {}).get("width", 1) or 1) else "đứt"
+        a.set_border(width=w, dashes=self._dashes(w, kind))
+
+    def _set_fill(self, a, v):
+        st = (a.colors or {}).get("stroke") or (0, 0, 0)
+        a.set_colors(stroke=st, fill=v if v else [])
+
+    def _other_color(self, i, xs, which):
+        from PySide6.QtWidgets import QColorDialog
+        q = QColorDialog.getColor(QColor(theme.BUR), self, "Chọn màu")
+        if q.isValid():
+            v = (q.redF(), q.greenF(), q.blueF())
+            if which == "stroke":
+                self._restyle(i, xs, lambda a: a.set_colors(stroke=v, fill=(a.colors or {}).get("fill") or None))
+            else:
+                self._restyle(i, xs, lambda a: self._set_fill(a, v))
+
+    def _restyle(self, i, xs, f):
+        self.doc.begin("Đổi kiểu hình")
+        try:
+            pg = self.doc.d[i]
+            for x in xs:
+                a = pg.load_annot(x)
+                if a:
+                    f(a)
+                    a.update()
+        except Exception as ex:
+            self.doc.abort()
+            self.doc.pagesChanged.emit(None)
+            self.message.emit(f"Chưa đổi được: {ex}")
+            return
+        self.doc.end([i])
+        self.viewport().update()
+
+    def _ruler_edge(self, pos):
+        for w in self.viewport().children():
+            f = getattr(w, "edge_at", None)
+            if f:
+                pj = f(pos)
+                if pj:
+                    return pj
+        return None
+
     def _snap(self, i, u, start=None, mod=None, tool=""):
         u = fitz.Point(u)
         if self.o.snap_pt:

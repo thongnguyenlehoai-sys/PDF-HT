@@ -424,6 +424,30 @@ class Ruler(_Tool):
     def inside(self, x, y):
         return abs(x) <= self.L / 2 and abs(y) <= self.W / 2
 
+    def to_vp(self, x, y):
+        """Toạ độ trên thước -> toạ độ trong khung xem."""
+        a = math.radians(self.ang)
+        return QPointF(self.x() + self.R + x * math.cos(a) - y * math.sin(a), self.y() + self.R + x * math.sin(a) + y * math.cos(a))
+
+    def edge_at(self, vp):
+        """Bấm bút sát mép thước -> hàm kéo mọi điểm về đúng mép đó (kẻ thẳng như thước thật). Không sát mép: None."""
+        if not self.isVisible():
+            return None
+        x, y = self.local(vp - QPointF(self.pos()))
+        if abs(x) > self.L / 2 + 12:
+            return None
+        for sg in (-1, 1):
+            d = (y - sg * self.W / 2) * sg            # >0: phía ngoài mép
+            if -10 < d < 34:
+                off = sg * (self.W / 2 + 2.5)
+                L = self.L / 2
+
+                def proj(q, off=off, L=L):
+                    qx, _ = self.local(q - QPointF(self.pos()))
+                    return self.to_vp(max(-L, min(L, qx)), off)
+                return proj
+        return None
+
     def shape(self):
         p = QPainterPath()
         p.addRoundedRect(QRectF(-self.L / 2 - 4, -self.W / 2 - 4, self.L + 8, self.W + 8), 8, 8)
