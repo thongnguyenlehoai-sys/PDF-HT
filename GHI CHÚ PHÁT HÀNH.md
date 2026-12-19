@@ -1,3 +1,5 @@
-- **Sửa in hai mặt trên Windows**:
-  - Ô *In hai mặt* tự lấy theo cài đặt trong **Thuộc tính** (Printing Preferences) của máy in, kể cả khi vừa đổi xong.
-  - Hướng giấy chỉ đặt một lần cho cả bản in, nên máy in (Brother, Canon…) không còn tách mỗi trang ra một tờ. Trang nằm ngang được tự xoay cho vừa giấy.
+- **Menu chuột phải trên Windows** (giống Foxit): chọn một hay nhiều tệp trong File Explorer, bấm chuột phải →
+  - **Ghép thành 1 PDF bằng PDF-HT**: dùng được cho PDF, Word, Excel, PowerPoint và ảnh. Các tệp vào chung một hộp ghép, xếp theo tên (Đề 1, Đề 2, … Đề 10).
+  - **Chuyển sang PDF bằng PDF-HT**: dùng cho Word, Excel, PowerPoint và ảnh.
+  - Trên Windows 11, hai mục này nằm trong **Show more options** (hoặc bấm Shift + F10).
+- Trên Mac, hai mục này có sẵn trong menu chuột phải → **Tác vụ nhanh** (Quick Actions).

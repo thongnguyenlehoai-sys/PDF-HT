@@ -44,6 +44,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Tạo biểu tượng ngoài màn hình nền"; GroupDescription: "Thêm:"
+Name: "chuotphai"; Description: "Thêm mục chuột phải: Ghép thành 1 PDF, Chuyển sang PDF"; GroupDescription: "Thêm:"
 
 [Files]
 Source: "{#WORK}\dist\PDF-HT\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -70,6 +71,188 @@ Root: HKA; Subkey: "Software\PDF-HT\Capabilities"; ValueType: string; ValueName:
 Root: HKA; Subkey: "Software\PDF-HT\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Đọc, sửa, ghép và in PDF"
 Root: HKA; Subkey: "Software\PDF-HT\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pdf"; ValueData: "PDFHT.pdf"
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "PDF-HT"; ValueData: "Software\PDF-HT\Capabilities"; Flags: uninsdeletevalue
+
+; menu chuột phải trong File Explorer (Windows 11: nằm trong "Show more options")
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.ghep"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Ghép thành 1 PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.ghep"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.ghep"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.ghep\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --merge ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bmp\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.gif\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.doc\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docx\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.rtf\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.docm\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.odt\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xls\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsx\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.xlsm\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.csv\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.ppt\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptx\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pptm\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Chuyển sang PDF bằng PDF-HT"; Tasks: chuotphai; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\PDF-HT.exe,0"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.sangpdf"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: chuotphai
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.txt\shell\PDFHT.sangpdf\command"; ValueType: string; ValueData: """{app}\PDF-HT.exe"" --topdf ""%1"""; Tasks: chuotphai
 
 [Run]
 Filename: "{app}\PDF-HT.exe"; Description: "Mở PDF-HT"; Flags: nowait postinstall

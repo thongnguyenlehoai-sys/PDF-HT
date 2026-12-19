@@ -456,6 +456,7 @@ class Main(Feat, QMainWindow):
         self.side.b_delmark.clicked.connect(self.del_bookmark)
         self.setAcceptDrops(True)
         self.reading_on = False
+        self.gom, self.gom_tm, self.gom_dlg = {}, {}, {}     # tệp gửi tới từ menu chuột phải
         self.rprev = "day"
         self._watch = PeekWatch(self)
         self.set_ribbon(0)
@@ -1746,8 +1747,12 @@ class Main(Feat, QMainWindow):
 
     def merge(self, files=()):
         d = D.MergeDlg(self, files)
-        if not d.exec():
-            return
+        self.gom_dlg["merge"] = d
+        try:
+            if not d.exec():
+                return
+        finally:
+            self.gom_dlg.pop("merge", None)
         items = [(r[0], r[1]) for r in d.t.rows()]
         out, _ = QFileDialog.getSaveFileName(self, "Lưu tệp ghép", os.path.join(os.path.dirname(items[0][0]), "Tệp ghép.pdf"), "PDF (*.pdf)")
         if not out:
@@ -1854,7 +1859,12 @@ class Main(Feat, QMainWindow):
 
     def to_pdf(self, files=()):
         d = D.BatchPdfDlg(self, files)
-        if d.exec():
+        self.gom_dlg["topdf"] = d
+        try:
+            ok = d.exec()
+        finally:
+            self.gom_dlg.pop("topdf", None)
+        if ok:
             fs = [r[0] for r in d.t.rows()]
             ok, r = run_task(self, f"Chuyển {len(fs)} tệp sang PDF", ops.to_pdf_batch(fs, d.dir.text() if d.other.isChecked() else None, d.over.isChecked()))
             if ok and r and len(r) == 1:
@@ -2041,17 +2051,42 @@ import getpass
 SOCK = os.environ.get("PDFHT_SOCK") or "pdfht-" + "".join(c for c in getpass.getuser() if c.isalnum())
 
 
+def _tu_nhien(p):
+    """Sắp xếp tên tệp theo kiểu con người: Đề 2 đứng trước Đề 10."""
+    import re
+    return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", os.path.basename(p))]
+
+
 def handle(win, m):
     win.raise_()
     win.activateWindow()
     fs = m.get("files", [])
-    if m.get("mode") == "merge":
-        QTimer.singleShot(0, lambda: win.merge(fs))
-    elif m.get("mode") == "topdf":
-        QTimer.singleShot(0, lambda: win.to_pdf(fs))
+    mode = m.get("mode")
+    if mode in ("merge", "topdf"):
+        # Windows mở mỗi tệp được chọn bằng một lệnh riêng: gom lại trong chốc lát rồi mới mở một hộp duy nhất
+        d = win.gom_dlg.get(mode)
+        if d is not None:
+            co = {r[0] for r in d.t.rows()}
+            d.t.add([f for f in sorted(fs, key=_tu_nhien) if f not in co])
+            d.raise_()
+            d.activateWindow()
+            return
+        g = win.gom.setdefault(mode, [])
+        g += [f for f in fs if f not in g]
+        t = win.gom_tm.get(mode)
+        if t is None:
+            t = win.gom_tm[mode] = QTimer(win)
+            t.setSingleShot(True)
+            t.timeout.connect(lambda mode=mode: _mo_gom(win, mode))
+        t.start(900 if nen.WIN else 150)
     else:
         for f in fs:
             win.open_path(f)
+
+
+def _mo_gom(win, mode):
+    fs = sorted(win.gom.pop(mode, []), key=_tu_nhien)
+    (win.merge if mode == "merge" else win.to_pdf)(fs)
 
 
 def main():
@@ -2067,13 +2102,31 @@ def main():
     app.setApplicationName("PDF-HT")
     app.setApplicationDisplayName("PDF-HT")
     msg = {"mode": mode, "files": files}
-    s = QLocalSocket()
-    s.connectToServer(SOCK)
-    if s.waitForConnected(250):           # đã có PDF-HT đang chạy → giao việc cho nó
+    def giao():
+        """Đã có PDF-HT đang chạy → giao việc cho nó."""
+        s = QLocalSocket()
+        s.connectToServer(SOCK)
+        if not s.waitForConnected(250):
+            return False
         s.write(json.dumps(msg).encode() + b"\n")
         s.waitForBytesWritten(1000)
         s.disconnectFromServer()
+        return True
+    if giao():
         return 0
+    # chọn nhiều tệp rồi bấm chuột phải: Windows chạy nhiều PDF-HT cùng lúc → chỉ một cái được mở cửa sổ
+    from PySide6.QtCore import QLockFile, QThread
+    lk = QLockFile(os.path.join(nen.cache_dir(), SOCK + ".lock"))
+    lk.setStaleLockTime(0)
+    for _ in range(3):                    # chờ cái đang mở dựng xong (tối đa ~36 giây) rồi giao việc cho nó
+        if lk.tryLock(0):
+            break
+        for _ in range(120):
+            if giao():
+                return 0
+            QThread.msleep(100)
+        lk.removeStaleLockFile()
+    app.khoa = lk
     QLocalServer.removeServer(SOCK)
     srv = QLocalServer()
     srv.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
