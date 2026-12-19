@@ -1,5 +1,3 @@
-- **Thu gọn thanh công cụ** để có thêm chỗ đọc: bấm nút **˄** ở góc phải thanh tên thẻ và chọn
-  - *Đầy đủ*: biểu tượng kèm chữ (như cũ);
-  - *Gọn*: chỉ biểu tượng, một hàng, thấp gần một nửa (rê chuột lên nút để xem tên);
-  - *Chỉ hiện tên thẻ*: bấm tên thẻ thì nút hiện ra, dùng xong tự ẩn.
-- Nháy đúp tên thẻ (hoặc ⌥⌘R) để thu gọn / mở lại nhanh. PDF-HT nhớ kiểu Thầy chọn.
+- **Sửa in hai mặt trên Windows**:
+  - Ô *In hai mặt* tự lấy theo cài đặt trong **Thuộc tính** (Printing Preferences) của máy in, kể cả khi vừa đổi xong.
+  - Hướng giấy chỉ đặt một lần cho cả bản in, nên máy in (Brother, Canon…) không còn tách mỗi trang ra một tờ. Trang nằm ngang được tự xoay cho vừa giấy.

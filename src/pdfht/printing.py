@@ -352,6 +352,9 @@ class PrintDialog(QDialog):
         self.pct.valueChanged.connect(self._ch)
         self.sl.valueChanged.connect(lambda *_: self.tm.start(20))
         self._mode("fit")
+        if nen.WIN:                     # lấy sẵn lựa chọn hai mặt đã đặt trong Thuộc tính của máy in
+            self.pr.currentIndexChanged.connect(self._from_driver)
+            self._from_driver()
 
     def _mode(self, m):
         was, self.mode = self.mode, m
@@ -430,10 +433,24 @@ class PrintDialog(QDialog):
             d.save(f, garbage=3, deflate=True)
             nen.reveal(f)
 
+    def _from_driver(self, *_):
+        if not self.pr.currentData() or self.mode == "booklet":
+            return
+        try:
+            on, short = printer_duplex(self.pr.currentData())
+        except Exception:
+            return
+        self.duplex.setChecked(on)
+        if on:
+            self.flip.setCurrentIndex(1 if short else 0)
+
     def _props(self):
         if nen.WIN:
             if self.pr.currentData():
-                subprocess.Popen(["rundll32", "printui.dll,PrintUIEntry", "/e", "/n", self.pr.currentData()], creationflags=nen.NO_WIN)
+                p = subprocess.Popen(["rundll32", "printui.dll,PrintUIEntry", "/e", "/n", self.pr.currentData()], creationflags=nen.NO_WIN)
+                t = QTimer(self)                # đóng hộp Thuộc tính xong thì cập nhật lại ô "In hai mặt"
+                t.timeout.connect(lambda: p.poll() is not None and (t.stop(), self._from_driver()))
+                t.start(500)
         else:
             subprocess.Popen(["open", "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension"])
 
@@ -508,30 +525,46 @@ class PrintDialog(QDialog):
         self.accept()
 
 
-def draw_to_printer(d, name, o):
-    """Vẽ các trang của d ra máy in (Windows). yield tiến độ."""
+def printer_duplex(name):
+    """(in hai mặt?, lật cạnh ngắn?) theo cài đặt sẵn của máy in (Windows)."""
     from PySide6.QtPrintSupport import QPrinter, QPrinterInfo
-    from PySide6.QtGui import QPainter, QPageSize, QPageLayout
+    # QPrinter lấy đúng "Printing Preferences" của người dùng (QPrinterInfo chỉ thấy mặc định chung của máy in)
+    m = QPrinter(QPrinterInfo.printerInfo(name), QPrinter.PrinterMode.HighResolution).duplex()
+    if m == QPrinter.DuplexMode.DuplexAuto:
+        m = QPrinter.DuplexMode.DuplexLongSide
+    return m != QPrinter.DuplexMode.DuplexNone, m == QPrinter.DuplexMode.DuplexShortSide
+
+
+def draw_to_printer(d, name, o, pr=None):
+    """Vẽ các trang của d ra máy in (Windows). yield tiến độ.
+
+    Hướng giấy chỉ đặt MỘT lần trước khi in: đổi hướng giữa chừng làm nhiều máy in (Brother, Canon…)
+    tách mỗi trang ra một tờ, mất chế độ in hai mặt. Trang khác hướng thì xoay hình cho vừa."""
+    from PySide6.QtPrintSupport import QPrinter, QPrinterInfo
+    from PySide6.QtGui import QPainter, QPageSize, QPageLayout, QTransform
     from PySide6.QtCore import QRectF, QMarginsF
-    pr = QPrinter(QPrinterInfo.printerInfo(name), QPrinter.PrinterMode.HighResolution)
+    if pr is None:
+        pr = QPrinter(QPrinterInfo.printerInfo(name), QPrinter.PrinterMode.HighResolution)
     pr.setDocName(o["title"])
     pr.setCopyCount(o["copies"])
     pr.setCollateCopies(o["collate"])
-    pr.setDuplex(QPrinter.DuplexMode.DuplexNone if not o["duplex"] else QPrinter.DuplexMode.DuplexShortSide if o["short"] else QPrinter.DuplexMode.DuplexLongSide)
     pr.setColorMode(QPrinter.ColorMode.Color if o["color"] else QPrinter.ColorMode.GrayScale)
     ids = {"A4": QPageSize.PageSizeId.A4, "A5": QPageSize.PageSizeId.A5, "A3": QPageSize.PageSizeId.A3, "Letter": QPageSize.PageSizeId.Letter,
            "B5": QPageSize.PageSizeId.B5}
     pr.setPageSize(QPageSize(ids.get(o["paper"], QPageSize.PageSizeId.A4)))
+    n = len(d)
+    land = sum(d[k].rect.width > d[k].rect.height for k in range(n)) * 2 > n
+    pr.setPageOrientation(QPageLayout.Orientation.Landscape if land else QPageLayout.Orientation.Portrait)
     pr.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Unit.Point)
     pr.setFullPage(True)
+    # đặt hai mặt SAU khi đã chọn khổ và hướng giấy
+    pr.setDuplex(QPrinter.DuplexMode.DuplexNone if not o["duplex"] else QPrinter.DuplexMode.DuplexShortSide if o["short"] else QPrinter.DuplexMode.DuplexLongSide)
     dpi = min(300, pr.resolution())
-    n = len(d)
     p = None
     try:
         for k in range(n):
             yield k, n, f"Đang gửi trang {k + 1}/{n}"
             pg = d[k]
-            pr.setPageOrientation(QPageLayout.Orientation.Landscape if pg.rect.width > pg.rect.height else QPageLayout.Orientation.Portrait)
             if p is None:
                 p = QPainter()
                 if not p.begin(pr):
@@ -540,9 +573,11 @@ def draw_to_printer(d, name, o):
                 pr.newPage()
             pm = pg.get_pixmap(dpi=dpi, alpha=False, colorspace=fitz.csRGB if o["color"] else fitz.csGRAY)
             im = QImage(pm.samples, pm.width, pm.height, pm.stride, QImage.Format.Format_RGB888 if o["color"] else QImage.Format.Format_Grayscale8)
+            if (pm.width > pm.height) != land and pm.width != pm.height:
+                im = im.transformed(QTransform().rotate(90))
             a = QRectF(p.viewport())
-            s = min(a.width() / pm.width, a.height() / pm.height)
-            w, h = pm.width * s, pm.height * s
+            s = min(a.width() / im.width(), a.height() / im.height())
+            w, h = im.width() * s, im.height() * s
             p.drawImage(QRectF(a.x() + (a.width() - w) / 2, a.y() + (a.height() - h) / 2, w, h), im)
     finally:
         if p is not None:
