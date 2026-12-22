@@ -4,8 +4,8 @@ import pymupdf as fitz
 from PySide6.QtCore import Qt, QSize, QRectF, QPointF, QTimer, Signal, QModelIndex, QEvent
 from PySide6.QtGui import QPainter, QColor, QImage, QPen, QFont, QLinearGradient, QTextDocument, QPainterPath, QKeyEvent
 from PySide6.QtWidgets import (QWidget, QListWidget, QListWidgetItem, QStyledItemDelegate, QStyle, QVBoxLayout, QHBoxLayout, QStackedWidget, QLabel,
-                               QTreeWidget, QTreeWidgetItem, QLineEdit, QCheckBox, QFrame, QAbstractItemView, QMenu, QInputDialog)
-from . import theme, icons
+                               QTreeWidget, QTreeWidgetItem, QLineEdit, QCheckBox, QFrame, QAbstractItemView, QMenu, QInputDialog, QSplitter)
+from . import theme, icons, nen
 from .theme import PopButton
 
 
@@ -200,16 +200,51 @@ class _HitDel(QStyledItemDelegate):
         p.restore()
 
 
+class EdgeBar(QWidget):
+    """Vạch mảnh ở mép phải cột trái, có mũi tên: bấm để ẩn / hiện khung (kiểu Foxit)."""
+
+    def __init__(self, side):
+        super().__init__(side)
+        self.side, self.hot = side, False
+        self.setFixedWidth(12)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def enterEvent(self, e):
+        self.hot = True
+        self.update()
+
+    def leaveEvent(self, e):
+        self.hot = False
+        self.update()
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton and self.rect().contains(e.position().toPoint()):
+            self.side.set_open(not self.side.is_open)
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self.hot:
+            p.fillRect(self.rect(), QColor("#EBCFD7"))
+        x, y, d = self.width() / 2, self.height() / 2, 3 if self.side.is_open else -3
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(theme.BUR))
+        p.drawPolygon([QPointF(x - d, y), QPointF(x + d, y - 6), QPointF(x + d, y + 6)])
+
+
 class Side(QWidget):
+    opened = Signal(bool)
     goHit = Signal(int)
     goPage = Signal(int)
     goNote = Signal(int, int)
     delNote = Signal(int, int)
     shown = Signal(int)
+    MIN, wide = 222, 244
 
     def __init__(self):
         super().__init__()
-        self.setMinimumWidth(210)
+        self.is_open = True
+        self.setMinimumWidth(self.MIN)
         h = QHBoxLayout(self)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(0)
@@ -217,7 +252,7 @@ class Side(QWidget):
         strip.setContentsMargins(4, 8, 2, 8)
         self.bt = []
         for k, (ic, t) in enumerate((("thumbs", "Trang"), ("bookmark", "Dấu trang"), ("search", "Kết quả tìm"), ("comments", "Chú thích"))):
-            b = PopButton("", ic, "icon", t, checkable=True, on=lambda k=k: self.show_tab(k))
+            b = PopButton("", ic, "icon", t, checkable=True, on=lambda k=k: self._icon(k))
             strip.addWidget(b)
             self.bt.append(b)
         strip.addStretch()
@@ -253,6 +288,9 @@ class Side(QWidget):
                      (self.notes, lambda: self.notes.currentItem() and self.goNote.emit(*self.notes.currentItem().data(Qt.ItemDataRole.UserRole)))):
             w.installEventFilter(self)
             w.follow = f
+        self.edge = EdgeBar(self)
+        h.addWidget(self.edge)
+        self._tips()
         self.show_tab(0)
 
     def _hit(self, it):
@@ -303,11 +341,60 @@ class Side(QWidget):
         v.addWidget(w, 1)
         return q
 
-    def show_tab(self, k):
-        self.st.setCurrentIndex(k)
+    def _icon(self, k):
+        """Bấm biểu tượng: mở khung đó; bấm lại biểu tượng đang mở thì thu khung vào."""
+        if self.is_open and self.st.currentIndex() == k:
+            self.set_open(False)
+        else:
+            self.show_tab(k)
+
+    def _tips(self):
+        self.edge.setToolTip(nen.keys("Ẩn khung bên trái (F4)" if self.is_open else "Hiện khung bên trái (F4)"))
+
+    def _marks(self):
         for j, b in enumerate(self.bt):
-            b.setChecked(j == k)
-        self.shown.emit(k)
+            b.setChecked(self.is_open and j == self.st.currentIndex())
+
+    def set_open(self, on):
+        """Ẩn khung chỉ còn dải biểu tượng, hoặc hiện lại đúng bề rộng cũ."""
+        if on != self.is_open:
+            sp = self.parentWidget() if isinstance(self.parentWidget(), QSplitter) else None
+            if not on:
+                if self.isVisible():
+                    self.wide = self.width()
+                if len(self.thumbs.selected()) > 1:       # khung đã ẩn thì không giữ nhóm trang chọn mà người dùng không còn thấy
+                    self.thumbs.clearSelection()
+            self.is_open = on
+            self.st.setVisible(on)
+            if on:
+                self.setMaximumWidth(16777215)
+                self.setMinimumWidth(self.MIN)
+                if sp:
+                    tot = sum(sp.sizes())
+                    w = max(self.MIN, self.wide)
+                    sp.setSizes([w, max(1, tot - w)])
+                QTimer.singleShot(0, lambda: self.thumbs.set_cur(self.thumbs.cur))
+            else:
+                self.layout().activate()
+                w = self.layout().minimumSize().width()
+                tot = sum(sp.sizes()) if sp else 0
+                self.setFixedWidth(w)
+                if sp:                                    # nhường chỗ vừa trống cho trang PDF
+                    sp.setSizes([w, max(1, tot - w)])
+            self._tips()
+            self.edge.update()
+            self.opened.emit(on)
+        self._marks()
+        if on:
+            self.shown.emit(self.st.currentIndex())
+
+    def show_tab(self, k, mo=True):
+        """mo=False: chỉ đổi thẻ, không bật khung lên nếu người dùng đang ẩn."""
+        self.st.setCurrentIndex(k)
+        if mo or self.is_open:
+            self.set_open(True)
+        else:
+            self._marks()
 
     def set_toc(self, toc):
         self.toc.clear()

@@ -427,7 +427,7 @@ class Main(Feat, QMainWindow):
         self.stack = QStackedWidget()
         self.split.addWidget(self.stack)
         self.split.setStretchFactor(1, 1)
-        self.split.setSizes([232, 1100])
+        self.split.setSizes([244, 1100])
         self.split.setCollapsible(0, False)
         v.addWidget(self.split, 1)
         self.welcome = Welcome(self)
@@ -461,6 +461,9 @@ class Main(Feat, QMainWindow):
         self._watch = PeekWatch(self)
         self.set_ribbon(0)
         self.set_rmode(self.o.s.value("rmode", "day"), save=False)
+        self.side.opened.connect(self._side_changed)
+        if self.o.s.value("cot_trai", "hien") == "an":
+            self.side.set_open(False)
         g = self.o.s.value("geo")
         if g:
             self.restoreGeometry(g)
@@ -568,6 +571,7 @@ class Main(Feat, QMainWindow):
             g.addAction(a)
             self.rmode_acts[m] = a
         self.rmode_menu.addSeparator()
+        self.side_act = self.rmode_menu.addAction("Ẩn khung bên trái", self.toggle_side)
         self.rmode_menu.addAction(nen.keys("Chế độ đọc (ẩn cả cột trang)   ⌘R"), self.reading)
         R, M = self.rb, self.duo
         T = lambda k: (lambda: self.tool(k))
@@ -835,6 +839,20 @@ class Main(Feat, QMainWindow):
                 self.say("Thanh công cụ đã thu gọn. Bấm tên thẻ để hiện nút; nháy đúp tên thẻ để mở lại.")
         self._sync()
 
+    def toggle_side(self):
+        """Ẩn / hiện khung bên trái (trang thu nhỏ, dấu trang…); dải biểu tượng luôn còn."""
+        if self.reading_on:
+            self.reading()
+            self.side.set_open(True)
+        else:
+            self.side.set_open(not self.side.is_open)
+
+    def _side_changed(self, on):
+        self.side_act.setText("Ẩn khung bên trái" if on else "Hiện khung bên trái")
+        self.o.s.setValue("cot_trai", "hien" if on else "an")
+        if not on and self.view():
+            self.view().setFocus()
+
     def toggle_collapse(self):
         self.set_rmode(self.rprev if self.rmode == "an" else "an")
 
@@ -872,7 +890,8 @@ class Main(Feat, QMainWindow):
                      ("Tìm và thay thế…", lambda: self.open_find(True), ["Ctrl+Alt+F", "Meta+H"])])
         menu("Xem", [("Phóng to", lambda: self.zoom(1.15), ["Ctrl++", "Ctrl+="]), ("Thu nhỏ", lambda: self.zoom(1 / 1.15), "Ctrl+-"), ("100%", V(lambda v: v.set_zoom(1)), "Ctrl+0"),
                      ("Vừa rộng", V(lambda v: v.set_fit("width")), "Ctrl+1"), ("Vừa trang", V(lambda v: v.set_fit("page")), "Ctrl+2"), None,
-                     ("Chế độ đọc", self.reading, "Ctrl+R"), ("Thu gọn / mở thanh công cụ", self.toggle_collapse, "Ctrl+Alt+R"), ("Trình chiếu toàn màn hình", self.present, ["F11", "Ctrl+Meta+F"])])
+                     ("Chế độ đọc", self.reading, "Ctrl+R"), ("Thu gọn / mở thanh công cụ", self.toggle_collapse, "Ctrl+Alt+R"),
+                     ("Ẩn / hiện khung bên trái", self.toggle_side, ["F4", "Ctrl+Alt+L"]), ("Trình chiếu toàn màn hình", self.present, ["F11", "Ctrl+Meta+F"])])
         menu("Trang", [("Chèn từ tệp…", lambda: self.insert(False)), ("Trang trắng…", lambda: self.insert(True)), ("Tách PDF…", self.split_pdf), ("Trích xuất…", self.extract),
                        ("Thay thế…", self.replace_pages), ("Lưới trang", self.toggle_pagegrid, "Ctrl+G"), ("Đảo ngược", self.reverse_pages), ("Khổ giấy…", self.page_size), None, ("Đánh số trang…", self.number),
                        ("Đầu & chân trang…", self.headfoot), ("Hình mờ…", self.watermark), ("Nền trang…", self.background), None, ("Xoay trang…", self.rotate), ("Xoá trang…", self.del_pages)])
@@ -1210,7 +1229,7 @@ class Main(Feat, QMainWindow):
 
     def _notes(self):
         v = self.view()
-        if v and self.side.st.currentIndex() == 3:
+        if v and self.side.is_open and self.side.st.currentIndex() == 3:
             self.side.set_notes(more.comments(v.doc.d))
 
     def _go_note(self, i, x):
@@ -1431,7 +1450,7 @@ class Main(Feat, QMainWindow):
                 self.find.bar.hide()
                 self.side.set_hits(v.hits)
                 if v.hits:
-                    self.side.show_tab(2)
+                    self.side.show_tab(2, mo=False)
                     v.show_hit(v.hit_i)
                 self._hit_label()
                 return
@@ -2025,7 +2044,7 @@ class Main(Feat, QMainWindow):
         rows = [("Q / W / E", "Chọn · Bàn tay · Chỉnh sửa"), ("B / M / X", "Bút · Tô sáng · Tẩy"), ("T / L", "Thêm chữ · Con trỏ laser"), ("← →", "Trang trước / sau"),
                 ("F11 hoặc ⌃⌘F", "Trình chiếu toàn màn hình"), ("⌘F / ⌥⌘F", "Tìm / Thay thế"), ("⌘O  ⌘S  ⇧⌘S  ⌘P", "Mở · Lưu · Lưu thành · In"), ("⌘Z / ⇧⌘Z", "Hoàn tác / Làm lại"),
                 ("⌘B  ⌘I  ⌘U", "Đậm · Nghiêng · Gạch chân (khi đang sửa chữ)"), ("⌘↩ / Esc", "Xong / Huỷ khi đang sửa chữ"), ("⌘+  ⌘−  ⌘0", "Phóng to · Thu nhỏ · 100%"),
-                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("⌘G", "Lưới trang"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
+                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
         D.info(self, "Phím tắt", "<table cellpadding=7>" + "".join(f"<tr><td style='color:#7B1230; font-weight:700'>{a}</td><td>{b}</td></tr>" for a, b in rows) + "</table>", 520)
 
     def about(self):

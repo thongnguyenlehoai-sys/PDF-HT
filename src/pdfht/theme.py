@@ -155,7 +155,7 @@ class PopButton(QAbstractButton):
         if self.kind == "tab":
             return QSize(fm.horizontalAdvance(t) + self.pad, 36)
         if self.kind == "mini":
-            return QSize(fm.horizontalAdvance(t) + (24 if self.ic else 0) + 22, 31 if self.gon else 35)
+            return QSize(fm.horizontalAdvance(t) + (24 if self.ic else 0) + (34 if self._menu is not None else 22), 31 if self.gon else 35)
         return QSize(fm.horizontalAdvance(t) + 34 + (22 if self.ic else 0), 40)
 
     minimumSizeHint = sizeHint

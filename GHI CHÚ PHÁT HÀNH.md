@@ -1,2 +1,5 @@
-- **Kẻ theo thước bằng chuột hoặc bút**: đặt bút sát mép thước kẻ rồi kéo, nét sẽ thẳng đúng theo mép thước (kể cả khi thước đang xoay), không còn bị run tay.
-- **Chuột phải vào hình hoặc nét vẽ để đổi thuộc tính**: kiểu nét (liền, đứt, chấm chấm), độ dày, màu nét, màu nền, mũi tên, độ trong. Chọn nhiều hình rồi chuột phải thì đổi cùng lúc. Đổi xong vẫn hoàn tác (⌘Z / Ctrl+Z) được.
+- **Ẩn / hiện khung bên trái** để trang PDF rộng hơn (trang thu nhỏ, dấu trang, kết quả tìm, chú thích):
+  - bấm lại vào biểu tượng đang mở thì khung thu vào, chỉ còn dải biểu tượng; bấm biểu tượng bất kì để mở lại;
+  - hoặc bấm **mũi tên nhỏ** ở mép khung, hoặc phím **F4** (trên Mac: ⌥⌘L).
+  - PDF-HT nhớ lựa chọn này cho lần mở sau.
+- Sửa mũi tên đè lên chữ ở vài nút khi thanh công cụ đang ở kiểu *Gọn*.
