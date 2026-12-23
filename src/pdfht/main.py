@@ -83,7 +83,11 @@ class Header(QWidget):
         self.sp.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         h.addWidget(self.sp)
         self.tabs = []
+        self.small = False                      # hẹp quá thì chỉ còn biểu tượng, không ghi tên và số bản
         self.hl = h
+
+    def minimumSizeHint(self):
+        return QSize(300, self.H)
 
     def add_tab(self, t, on):
         b = PopButton(t, None, "tab", checkable=True, on=on)
@@ -98,27 +102,56 @@ class Header(QWidget):
         return super().eventFilter(o, e)
 
     def done(self):
+        self.more = PopButton("»", None, "tab", "Các thẻ khác", on=self._more)
+        self.more.setFixedSize(38, 36)
+        self.more.hide()
+        self.hl.addWidget(self.more)
         self.hl.addStretch()
         self.mode = PopButton("", "up", "tab", "Thu gọn / mở rộng thanh công cụ", menu=self.win.rmode_menu)
         self.mode.setFixedSize(40, 36)
         self.hl.addWidget(self.mode)
 
+    def _more(self):
+        m = QMenu(self)
+        for b in self.tabs:
+            if b.isHidden():
+                m.addAction(b.text(), b.click)
+        m.popup(self.more.mapToGlobal(self.more.rect().bottomLeft()))
+
     def set_inset(self, x):
         self.inset = x
-        self.sp.setFixedWidth(x + 158)
         self.fit()
         self.update()
 
     def fit(self):
-        """Cửa sổ hẹp thì thu khoảng cách giữa các thẻ."""
-        if not self.tabs:
+        """Cửa sổ hẹp dần: thu khoảng cách giữa các thẻ → bỏ tên phần mềm → thẻ không đủ chỗ gom vào nút »."""
+        if not self.tabs or not hasattr(self, "mode"):
             return
-        txt = sum(b.sizeHint().width() - b.pad for b in self.tabs)
-        pad = max(10, min(30, (self.width() - self.sp.width() - 16 - txt) // len(self.tabs)))
-        for b in self.tabs:
+        ws = [b.sizeHint().width() - b.pad for b in self.tabs]
+        n = len(ws)
+        room = lambda small: self.width() - self.inset - (40 if small else 158) - 40 - 16
+        self.small = sum(ws) + 10 * n > room(False)
+        self.sp.setFixedWidth(self.inset + (40 if self.small else 158))
+        have = room(self.small)
+        pad = max(10, min(30, (have - sum(ws)) // n))
+        show = set(range(n))
+        if sum(ws) + pad * n > have:
+            have -= self.more.width()
+            on = next((k for k, b in enumerate(self.tabs) if b.isChecked()), 0)
+            show, used = {on}, ws[on] + pad                  # thẻ đang dùng luôn thấy được
+            for k in range(n):
+                if k == on:
+                    continue
+                if used + ws[k] + pad > have:
+                    break
+                show.add(k)
+                used += ws[k] + pad
+        for k, b in enumerate(self.tabs):
             if b.pad != pad:
                 b.pad = pad
                 b.updateGeometry()
+            b.setVisible(k in show)
+        self.more.setVisible(len(show) < n)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -138,6 +171,8 @@ class Header(QWidget):
         f.setPixelSize(17)
         f.setWeight(QFont.Weight.Black)
         p.setFont(f)
+        if self.small:
+            return
         p.setPen(QColor("#fff"))
         p.drawText(QPointF(x + 36, 31), "PDF")
         w = p.fontMetrics().horizontalAdvance("PDF")
@@ -382,7 +417,7 @@ class Main(Feat, QMainWindow):
         super().__init__()
         self.o = Opts()
         self.setWindowTitle("PDF-HT")
-        self.setMinimumSize(1020, 600)
+        self.setMinimumSize(460, 400)          # đủ hẹp để đặt cạnh Word khi chia đôi, chia ba màn hình
         self.resize(1360, 880)
         self.views = []
         self.feat_init()
@@ -425,6 +460,7 @@ class Main(Feat, QMainWindow):
         self.side = Side()
         self.split.addWidget(self.side)
         self.stack = QStackedWidget()
+        self.stack.setMinimumWidth(140)
         self.split.addWidget(self.stack)
         self.split.setStretchFactor(1, 1)
         self.split.setSizes([244, 1100])
@@ -491,13 +527,16 @@ class Main(Feat, QMainWindow):
         h.setSpacing(4)
         self.msg = QLabel("Sẵn sàng.")
         self.msg.setStyleSheet(f"color:{theme.MUTED}; font-size:12px;")
+        self.msg.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)      # câu báo dài không được đẩy rộng cửa sổ
         h.addWidget(self.msg, 1)
         self.mini = ProgressBar(height=10, text=False)
         self.mini.setFixedWidth(130)
         self.mini.hide()
         h.addWidget(self.mini)
         go = lambda f: (lambda: self.view() and self.view().goto(f(self.view())))
-        h.addWidget(PopButton("", "first", "icon", "Trang đầu", go(lambda v: 0), size=14))
+        self.b_first = PopButton("", "first", "icon", "Trang đầu", go(lambda v: 0), size=14)
+        self.b_last = PopButton("", "last", "icon", "Trang cuối", go(lambda v: 10 ** 6), size=14)
+        h.addWidget(self.b_first)
         h.addWidget(PopButton("", "prev", "icon", "Trang trước (←)", go(lambda v: v.cur - 1), size=14))
         self.pg = QSpinBox()
         self.pg.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
@@ -510,7 +549,7 @@ class Main(Feat, QMainWindow):
         self.pgn = QLabel("/ 0")
         h.addWidget(self.pgn)
         h.addWidget(PopButton("", "next", "icon", "Trang sau (→)", go(lambda v: v.cur + 1), size=14))
-        h.addWidget(PopButton("", "last", "icon", "Trang cuối", go(lambda v: 10 ** 6), size=14))
+        h.addWidget(self.b_last)
         h.addSpacing(8)
         h.addWidget(PopButton("", "zoomout", "icon", "Thu nhỏ (⌘−)", lambda: self.zoom(1 / 1.15), size=16))
         self.zb = QComboBox()
@@ -803,6 +842,7 @@ class Main(Feat, QMainWindow):
         self.rstack.setCurrentIndex(k)
         for j, b in enumerate(self.header.tabs):
             b.setChecked(j == k)
+        self.header.fit()
         if getattr(self, "rmode", "day") == "an" and not self.reading_on:      # đang thu gọn: bấm tên thẻ thì tạm hiện
             self.peek(not (again and self.ribbon.isVisible()))
 
@@ -1369,6 +1409,10 @@ class Main(Feat, QMainWindow):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
+        if hasattr(self, "thb"):
+            self.thb.setVisible(self.width() >= 700)
+            for b in (self.b_first, self.b_last):
+                b.setVisible(self.width() >= 560)
         if hasattr(self, "pgrid") and self.pgrid.isVisible():
             QTimer.singleShot(0, self.pgrid.place)
         if hasattr(self, "find") and self.find.isVisible():

@@ -3,7 +3,7 @@ import re
 import subprocess
 from PySide6.QtCore import Qt, QSize, QTimer, QRectF, QPointF, QProcess, QPoint, QEvent
 from PySide6.QtGui import QPainter, QColor, QPen, QPainterPath, QRegion
-from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QSlider, QListView, QAbstractItemView, QComboBox
+from PySide6.QtWidgets import QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QSlider, QListView, QAbstractItemView, QComboBox, QSizePolicy
 from . import theme, nen
 from .theme import PopButton
 from .panels import Thumbs
@@ -47,8 +47,8 @@ class PageGrid(QFrame):
         h.addWidget(t)
         self.info = QLabel("")
         self.info.setStyleSheet(f"color:{theme.MUTED};")
-        h.addWidget(self.info)
-        h.addStretch()
+        self.info.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        h.addWidget(self.info, 1)
         S = lambda: self.th.selected() or [win.view().cur]
         for ic, tip, fn in (("rotate", "Xoay phải", lambda: win._rot(S(), 90)), ("copy", "Nhân bản", lambda: win._dup(S())), ("extract", "Trích xuất", lambda: win._extract(S())),
                             ("replacepg", "Thay thế trang", lambda: win.replace_pages()), ("reverse", "Đảo ngược thứ tự", lambda: win.reverse_pages()), ("trash", "Xoá trang đã chọn", lambda: win._del(S()))):
@@ -78,6 +78,7 @@ class PageGrid(QFrame):
 
     def place(self):
         self.setGeometry(self.parentWidget().rect())
+        self.sl.setVisible(self.width() >= 620)
         self.raise_()
 
     def keyPressEvent(self, e):
@@ -102,6 +103,7 @@ class LockBar(QFrame):
         h.addWidget(ic)
         self.t = QLabel("")
         self.t.setStyleSheet("color:#6B4A0B; font-weight:600;")
+        self.t.setWordWrap(True)
         h.addWidget(self.t, 1)
         h.addWidget(PopButton("Nhập mật khẩu quyền", "unlock", "soft", on=win.unlock))
         self.hide()

@@ -495,8 +495,10 @@ class FindBar(QFrame):
         self.place()
 
     def place(self):
-        self.adjustSize()
         p = self.parentWidget()
+        self.q.setMinimumWidth(max(70, min(230, p.width() - 290)))
+        self.r.setMinimumWidth(0)
+        self.adjustSize()
         self.move(max(4, p.width() - self.width() - 26), 10)
         self.raise_()
 
@@ -526,6 +528,7 @@ class Welcome(QWidget):
     def __init__(self, win):
         super().__init__()
         self.win = win
+        self.bs = []
         v = QVBoxLayout(self)
         v.addStretch(2)
         self.logo = QWidget()
@@ -539,15 +542,21 @@ class Welcome(QWidget):
         t = QLabel("Đọc, sửa, ghép và in PDF cho thầy cô.  Kéo tệp vào đây để mở.")
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         t.setStyleSheet(f"font-size:15px; color:{theme.MUTED};")
+        t.setWordWrap(True)
         v.addWidget(t)
         v.addSpacing(16)
         h = QHBoxLayout()
         h.addStretch()
-        h.addWidget(PopButton("Mở tệp PDF", "open", "primary", on=win.open_dialog))
-        h.addWidget(PopButton("Tạo mới", "blank", "soft", on=win.new_pdf))
-        h.addWidget(PopButton("Ghép tệp", "merge", "soft", on=win.merge))
-        h.addWidget(PopButton("Word → PDF", "word2pdf", "soft", on=win.to_pdf))
-        h.addWidget(PopButton("Bảng trắng", "board", "soft", on=win.whiteboard))
+        self.bs.append(PopButton("Mở tệp PDF", "open", "primary", on=win.open_dialog))
+        h.addWidget(self.bs[-1])
+        self.bs.append(PopButton("Tạo mới", "blank", "soft", on=win.new_pdf))
+        h.addWidget(self.bs[-1])
+        self.bs.append(PopButton("Ghép tệp", "merge", "soft", on=win.merge))
+        h.addWidget(self.bs[-1])
+        self.bs.append(PopButton("Word → PDF", "word2pdf", "soft", on=win.to_pdf))
+        h.addWidget(self.bs[-1])
+        self.bs.append(PopButton("Bảng trắng", "board", "soft", on=win.whiteboard))
+        h.addWidget(self.bs[-1])
         h.addStretch()
         v.addLayout(h)
         v.addSpacing(18)
@@ -562,6 +571,22 @@ class Welcome(QWidget):
         v.addWidget(self.recent, 0, Qt.AlignmentFlag.AlignHCenter)
         v.addStretch(3)
         self.refresh()
+
+    def minimumSizeHint(self):
+        return QSize(300, 280)
+
+    def resizeEvent(self, e):
+        """Cửa sổ hẹp hoặc thấp: bớt nút, thu danh sách, ẩn biểu tượng lớn."""
+        super().resizeEvent(e)
+        w, used = self.width() - 24, 0
+        for b in self.bs:
+            used += b.sizeHint().width() + 8
+            b.setVisible(used <= w)
+        k = max(240, min(620, w))
+        self.recent.setFixedWidth(k)
+        self.lab.setFixedWidth(k)
+        self.logo.setVisible(self.height() >= 540)
+        self.recent.setFixedHeight(max(90, min(210, self.height() - 330)))
 
     def _logo(self, e):
         p = QPainter(self.logo)

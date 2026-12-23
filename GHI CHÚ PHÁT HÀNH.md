@@ -1,5 +1,3 @@
-- **Ẩn / hiện khung bên trái** để trang PDF rộng hơn (trang thu nhỏ, dấu trang, kết quả tìm, chú thích):
-  - bấm lại vào biểu tượng đang mở thì khung thu vào, chỉ còn dải biểu tượng; bấm biểu tượng bất kì để mở lại;
-  - hoặc bấm **mũi tên nhỏ** ở mép khung, hoặc phím **F4** (trên Mac: ⌥⌘L).
-  - PDF-HT nhớ lựa chọn này cho lần mở sau.
-- Sửa mũi tên đè lên chữ ở vài nút khi thanh công cụ đang ở kiểu *Gọn*.
+- **Thu hẹp cửa sổ được nhiều hơn** để đặt PDF-HT cạnh Word khi chia đôi, chia ba màn hình (trước đây cứng ở khoảng 1020 điểm, nay xuống được 460 điểm).
+  - Khi hẹp, các thẻ không đủ chỗ được gom vào nút **»**; thẻ đang dùng luôn thấy được.
+  - Thanh trạng thái, thanh tìm kiếm, lưới trang và màn hình chào tự co theo.
