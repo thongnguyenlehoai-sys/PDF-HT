@@ -20,6 +20,7 @@
 | Nhận dạng chữ bản scan (OCR), so sánh, đọc to, hàng loạt | Thẻ **Tiện ích** |
 | Mở theo thẻ hay mỗi tệp một cửa sổ | Thẻ **Trang chủ** → **Cửa sổ**; kéo thẻ ra ngoài để tách |
 | Trình chiếu kèm thanh bút | **F11** (hoặc fn+F11, ⌃⌘F) |
+| Lời cảm ơn, mã QR ủng hộ tác giả | Thẻ **Trợ giúp** → *Ủng hộ ly cà phê* (ảnh mã: `assets/ung-ho.png`) |
 | Menu chuột phải trong Finder | Thẻ **Trợ giúp** → *Cài menu chuột phải* |
 
 ## Đóng gói lại sau khi sửa mã nguồn
@@ -40,6 +41,9 @@ Mã nguồn ở `src/pdfht`; phần khác nhau giữa Mac và Windows nằm tron
 ./phat_hanh.sh
 ```
 Lệnh này làm bộ cài Mac rồi đưa lên GitHub. GitHub tự đóng gói và kiểm tra bản Windows (`.github/workflows/phat-hanh.yml`, khoảng 15 phút). Sau đó PDF-HT trên các máy sẽ tự báo có bản mới (Trợ giúp → *Kiểm tra cập nhật*).
+
+## Bản Android
+Mã nguồn ở `di-dong/`, số phiên bản ở `di-dong/PHIENBAN`. Đóng gói: `di-dong/dong_goi_apk.sh` → `Bộ cài/PDF-HT-Android-….apk`; `phat_hanh.sh` tự đính kèm tệp này. Khoá kí nằm ngoài kho mã, mất khoá là không ra bản cài đè được.
 
 ## Giấy phép
 PDF-HT dùng MuPDF/PyMuPDF (AGPL-3.0). Dùng riêng thì thoải mái; nếu phát hành cho người khác thì phải kèm mã nguồn.

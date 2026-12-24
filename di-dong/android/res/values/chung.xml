@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ten">PDF-HT</string>
+  <string name="mo_bang">Mở bằng PDF-HT</string>
+  <color name="dam">#5A0B22</color>
+  <color name="nen">#F6EDEF</color>
+  <style name="Chinh" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:colorPrimary">#7B1230</item>
+    <item name="android:colorPrimaryDark">#5A0B22</item>
+    <item name="android:colorAccent">#A62B4E</item>
+    <item name="android:statusBarColor">#5A0B22</item>
+    <item name="android:navigationBarColor">#FCF6F7</item>
+    
+    <item name="android:windowBackground">@color/nen</item>
+  </style>
+</resources>

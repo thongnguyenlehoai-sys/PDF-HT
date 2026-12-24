@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App cố ý không xin quyền nào, kể cả Internet: tệp không thể rời máy trừ khi người dùng bấm Chia sẻ. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pdfht.mobile">
+  <application android:label="@string/ten" android:icon="@mipmap/bieu_tuong" android:theme="@style/Chinh"
+      android:allowBackup="false" android:hardwareAccelerated="true" android:largeHeap="true" android:supportsRtl="false">
+    <activity android:name=".Chinh" android:exported="true" android:launchMode="singleTask" android:enableOnBackInvokedCallback="false"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+      <intent-filter android:label="@string/mo_bang">
+        <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="content" android:mimeType="application/pdf"/>
+      </intent-filter>
+      <intent-filter android:label="@string/mo_bang">
+        <action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/pdf"/>
+      </intent-filter>
+    </activity>
+    <provider android:name=".TepChiaSe" android:authorities="com.pdfht.mobile.chiase" android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+</manifest>

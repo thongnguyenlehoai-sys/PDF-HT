@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#5A0B22">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PDF-HT</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="dau">
+  <button class="n" id="b_ve" data-h="prev" aria-label="Về màn hình chính"></button>
+  <div id="ten"><b>PDF-HT</b><span></span></div>
+  <button class="n" id="b_undo" data-h="undo" aria-label="Hoàn tác"></button>
+  <button class="n" id="b_redo" data-h="redo" aria-label="Làm lại"></button>
+  <button class="n" id="b_luu" data-h="save" aria-label="Lưu"></button>
+  <button class="n" id="b_menu" aria-label="Thêm"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+</header>
+<div id="tim" hidden>
+  <input id="tim_o" type="search" placeholder="Tìm trong tệp…" enterkeyhint="search" autocomplete="off">
+  <span id="tim_so"></span>
+  <button class="n" id="tim_t" data-h="up" aria-label="Kết quả trước"></button>
+  <button class="n" id="tim_s" data-h="down" aria-label="Kết quả sau"></button>
+  <button class="n" id="tim_x" data-h="close" aria-label="Đóng tìm kiếm"></button>
+</div>
+<main id="giua">
+  <div id="cuon"><div id="tam"></div></div>
+  <div id="so" hidden></div>
+  <section id="chao">
+    <img id="logo" src="logo.png" alt="">
+    <h1>PDF<em>-HT</em></h1>
+    <p>Xem, viết, kí tên lên PDF</p>
+    <button class="to" id="c_mo" data-h="open">Mở tệp PDF</button>
+    <button class="to phu" id="c_trang" data-h="blank">Trang trắng mới</button>
+    <div id="ganday"></div>
+    <button id="c_cafe" data-h="cafe">Ủng hộ tác giả ly cà phê</button>
+  </section>
+</main>
+<div id="kieu" hidden></div>
+<nav id="cong" hidden>
+  <button data-c="xem" data-h="hand">Xem</button>
+  <button data-c="but" data-h="pen">Bút</button>
+  <button data-c="to" data-h="marker">Tô sáng</button>
+  <button data-c="tay" data-h="eraser">Tẩy</button>
+  <button data-c="chu" data-h="addtext">Gõ chữ</button>
+  <button data-c="ki" data-h="signature">Kí tên</button>
+</nav>
+<div id="phu" hidden></div>
+<div id="bao" role="status"></div>
+<div id="cho" hidden><div><i></i><span>Đang mở…</span></div></div>
+<script src="kiemtra.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/fontkit.umd.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

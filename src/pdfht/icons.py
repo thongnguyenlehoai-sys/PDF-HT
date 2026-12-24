@@ -136,6 +136,7 @@ P = {
  "clip": '<path class="a" d="M8 5H5v16h14V5h-3"/><path class="b" d="M9 3h6v4H9zM9 12h6M9 16h4"/>',
  "update": '<path class="a" d="M4 13a8 8 0 0 0 15.500 2.800M20 11a8 8 0 0 0-15.500-2.800"/><path class="b" d="M12 8v7M9 12.500l3 3 3-3"/>',
  "revert": '<path class="a" d="M4 12a8 8 0 1 0 2.500-5.800"/><path class="b" d="M3.500 3v4.500H8M12 8v4l3 2"/>',
+ "cafe": '<path class="a" d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5.500H16"/><path class="b" d="M7.500 3c-1 1.300 1 2 0 3.300M12 3c-1 1.300 1 2 0 3.300"/>',
  "comments": '<path class="a" d="M3 4h14v10H9l-4 4v-4H3z"/><path class="b" d="M20 8v10h-2v3l-3-3h-4"/>',
  "quick": '<path class="a" d="M3 6h11M3 11h7M3 16h5"/><path class="b" d="M16 8l-4 7h4l-1.500 6 6-8.500h-4L19 8z"/>',
  "date": '<rect class="a" x="3" y="5" width="18" height="16" rx="2"/><path class="a" d="M8 3v4M16 3v4"/><path class="b" d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',

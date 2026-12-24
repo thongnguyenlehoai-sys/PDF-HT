@@ -30,5 +30,7 @@ if gh release view "v$N" -R "$R" > /dev/null 2>&1; then
 else
   gh release create "v$N" -R "$R" --title "PDF-HT $N" --notes-file "GHI CHÚ PHÁT HÀNH.md" "Bộ cài/PDF-HT-$N.dmg"
 fi
+APK="Bộ cài/PDF-HT-Android-$(cat di-dong/PHIENBAN).apk"          # làm bằng di-dong/dong_goi_apk.sh
+if [ -f "$APK" ]; then gh release upload "v$N" -R "$R" "$APK" --clobber && echo "✓ Đã kèm bản Android: $APK"; else echo "⚠ Chưa có $APK, bản phát hành thiếu Android"; fi
 echo "✓ Đã phát hành bản Mac: https://github.com/$R/releases/tag/v$N"
 echo "  Bản Windows: GitHub đang đóng gói, xem tiến độ tại https://github.com/$R/actions"

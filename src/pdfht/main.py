@@ -44,7 +44,7 @@ from pdfht.feat import Feat, TIPS
 from pdfht.gadgets import PageGrid, LockBar
 from pdfht import cuaso
 from pdfht.cuaso import CuaSo
-from pdfht import more, vi
+from pdfht import more, vi, camon
 
 
 class Opts:
@@ -882,7 +882,8 @@ class Main(CuaSo, Feat, QMainWindow):
                     R("Đặt làm\nmặc định", "default", self.set_default, "Nháy đúp tệp PDF là mở bằng PDF-HT"))
         else:
             p.group("Tích hợp Windows", R("Đặt làm\nmặc định", "default", self.set_default, "Nháy đúp tệp PDF là mở bằng PDF-HT"))
-        p.group("PDF-HT", R("Kiểm tra\ncập nhật", "update", lambda: self.updater.check(), "Tìm và cài bản PDF-HT mới nhất"), R("Giới thiệu", "info", self.about))
+        p.group("PDF-HT", R("Kiểm tra\ncập nhật", "update", lambda: self.updater.check(), "Tìm và cài bản PDF-HT mới nhất"), R("Giới thiệu", "info", self.about),
+                R("Ủng hộ\nly cà phê", "cafe", lambda: camon.mo(self), "Lời cảm ơn và mã QR ủng hộ tác giả, không bắt buộc"))
         pages.append(p)
         for k, (n, p) in enumerate(zip(names, pages)):
             p.done()
@@ -991,7 +992,7 @@ class Main(CuaSo, Feat, QMainWindow):
         menu("Công cụ", [("Nhận dạng chữ (OCR)…", self.ocr), ("So sánh hai tệp…", self.compare), ("Đọc to", self.read_aloud), None, ("Con dấu…", self.stamp), ("Chữ kí tay…", self.signature), ("Kí số…", self.sign),
                          ("Kiểm tra chữ kí số", self.verify), None, ("Đặt mật khẩu…", self.password), ("Gỡ mật khẩu", self.unpassword), ("Xoá thông tin ẩn…", self.scrub)])
         self.menu_cua_so(mb.addMenu("Cửa sổ"))
-        menu("Trợ giúp", [("Cách dùng", self.help), ("Phím tắt", self.keys_help), ("Kiểm tra cập nhật…", lambda: self.updater.check()), ("Giới thiệu PDF-HT", self.about)])
+        menu("Trợ giúp", [("Cách dùng", self.help), ("Phím tắt", self.keys_help), ("Kiểm tra cập nhật…", lambda: self.updater.check()), ("Giới thiệu PDF-HT", self.about), None, ("Ủng hộ tác giả ly cà phê…", lambda: camon.mo(self))])
 
     def _keys(self):
         """Phím một chữ (Q/W/E…) chỉ khi không gõ trong ô nhập."""
@@ -2321,6 +2322,7 @@ def main():
         app.setWindowIcon(QIcon(QPixmap.fromImage(im)))
     win.show()
     win.updater.auto()
+    camon.tu_dong(app, cuaso.truoc)
     handle(win, msg)
     del win                                # cửa sổ do cuaso.MO giữ, đóng là dọn được
     mo_tep(app.pending)

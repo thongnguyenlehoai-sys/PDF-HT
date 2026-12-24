@@ -1,3 +1,6 @@
-- **Sửa lỗi gõ chữ bị dựng đứng trên trang scan**: chữ thêm vào giờ luôn đứng thẳng, đúng chỗ bấm, và nháy đúp sửa lại được. Công thức, ảnh chèn thêm, lời chú và chữ điền trong ô biểu mẫu cũng vậy.
-- Trang bị xoay: phím mũi tên và *Nhân bản* dời đối tượng đúng hướng nhìn thấy; chữ có sẵn nhìn thẳng thì nháy đúp sửa được.
-- Có từ bản 1.6: chọn mở các tệp theo thẻ hoặc mỗi tệp một cửa sổ riêng (**Trang chủ → Cửa sổ**).
+- **Lời cảm ơn thầy cô dùng bản miễn phí**, kèm mã QR ủng hộ tác giả một ly cà phê. Không bắt buộc, mọi tính năng vẫn dùng được như thường. Xem lại ở **Trợ giúp → Ủng hộ ly cà phê**; lời nhắc tự hiện nhiều nhất 30 ngày một lần và tắt được.
+- Có từ bản 1.6.1: chữ, công thức, ảnh thêm vào trang scan bị xoay luôn đứng thẳng.
+
+**Mới: PDF-HT cho điện thoại, máy tính bảng Android** (Android 8 trở lên): xem PDF, viết, tô sáng, gõ chữ, kí tên, lưu và chia sẻ. Tải tệp `PDF-HT-Android-….apk`, bấm mở rồi cho phép “cài ứng dụng từ nguồn này”. App không xin quyền Internet, tệp chỉ rời máy khi mình bấm Chia sẻ.
+
+Tải đúng tệp cho máy của mình: **Mac** `.dmg` · **Windows** `-Windows.exe` · **Android** `.apk`
