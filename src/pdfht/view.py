@@ -6,10 +6,10 @@ from PySide6.QtCore import Qt, QRectF, QPointF, QTimer, Signal, QEvent
 from PySide6.QtGui import (QPainter, QColor, QImage, QPen, QBrush, QPainterPath, QPolygonF, QCursor, QGuiApplication, QPixmap,
                            QRadialGradient)
 from PySide6.QtWidgets import QAbstractScrollArea, QMenu, QInputDialog, QMessageBox, QPlainTextEdit
-from . import theme, annots, icons
+from . import theme, annots, icons, overlay
 from .document import Document
 from .editor import InlineEditor
-from .textmodel import Edit, Style, put_texts, Item
+from .textmodel import Edit, Style, put_texts, Item, TextPage
 from . import fonts
 
 PX = 96 / 72           # 100% = 1.333 điểm ảnh mỗi pt
@@ -288,6 +288,11 @@ class PdfView(QAbstractScrollArea):
             q = q * self.doc.d[i].rotation_matrix
         r, o = self.rects[i], self._off()
         return QPointF(r.x() + q.x * self.z - o.x(), r.y() + q.y * self.z - o.y())
+
+    def _dich(self, i, dx, dy):
+        """Phép dời (dx, dy) như mắt nhìn, đổi sang toạ độ trang chưa xoay."""
+        m = self.doc.d[i].derotation_matrix
+        return fitz.Matrix(1, 0, 0, 1, dx * m.a + dy * m.c, dx * m.b + dy * m.d)
 
     def rect_V(self, i, r):
         a, b = self.to_V(i, (r.x0, r.y0)), self.to_V(i, (r.x1, r.y1))
@@ -931,7 +936,7 @@ class PdfView(QAbstractScrollArea):
         arrows = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, -1), Qt.Key.Key_Down: (0, 1)}
         if self.sel and k in arrows and not m & Qt.KeyboardModifier.ControlModifier:
             dx, dy = arrows[k]
-            self.apply_T(fitz.Matrix(1, 0, 0, 1, dx * step, dy * step))
+            self.apply_T(self._dich(self.sel[0].page, dx * step, dy * step))
         elif k in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and (self.sel or self.poly):
             self.delete_sel()
         elif k == Qt.Key.Key_Escape:
@@ -1319,7 +1324,7 @@ class PdfView(QAbstractScrollArea):
         i = self.sel[0].page
         sel = list(self.sel)
         self.doc.begin("Nhân bản")
-        T = fitz.Matrix(1, 0, 0, 1, 14, 14)
+        T = self._dich(i, 14, 14)
         tg = [(s.kind, s.rect * T) for s in sel]
 
         def go(i):
@@ -1357,6 +1362,19 @@ class PdfView(QAbstractScrollArea):
         self._do("Nhân bản", go, [("annot" if k == "annot" else "obj", r) for k, r in tg])
 
     def edit_para(self, i, para, u=None):
+        if not para.editable and u is not None and self.doc.d[i].rotation and self.doc.allow("edit"):
+            # chữ nhìn thẳng nhưng nằm trên trang mang cờ xoay: dựng thẳng trang rồi sửa như thường
+            tim = lambda tp, p: next((q for q in tp.paras if q.editable and (q.rect + (-2, -1, 2, 1)).contains(p)), None)
+            p = fitz.Point(u) * self.doc.d[i].rotation_matrix
+            one = overlay.thu_dung_thang(self.doc.d, i)
+            if one and tim(TextPage(one, one[0]), p):
+                self.doc.begin("Dựng thẳng trang")
+                overlay.dung_thang(self.doc.d, i)
+                self.doc.end([i])
+                q = tim(self.doc.text(i), p)
+                if q:
+                    self.edit_para(i, q, p)
+                    return
         if not para.editable:
             self.message.emit("Công thức riêng / chữ xoay: kéo để di chuyển, kéo ô vuông để co giãn, Delete để xoá.")
             return
@@ -1453,9 +1471,12 @@ class PdfView(QAbstractScrollArea):
             self.editor = None
             if rows is None:
                 return
+            pg = self.doc.d[i]
+            rot, derot = pg.rotation, pg.derotation_matrix
+            goc = fitz.Point(u) * pg.rotation_matrix        # điểm bấm theo mắt nhìn: chữ luôn đứng thẳng
             ins = []
             for k, row in enumerate(rows):
-                x, y = u.x, u.y + k * st.size * 1.3
+                x, y = goc.x, goc.y + k * st.size * 1.3
                 k2 = 0
                 while k2 < len(row):
                     it = row[k2]
@@ -1468,13 +1489,19 @@ class PdfView(QAbstractScrollArea):
                     from .textmodel import font_obj
                     ins.append((x, y, txt, path, s.size, s.color or st.color or (0, 0, 0)))
                     x += font_obj(path).text_length(txt, s.size)
+            thang = rot and overlay.thu_dung_thang(self.doc.d, i) is not None
             self.doc.begin("Thêm chữ")
             pg = self.doc.d[i]
+            if thang:                                       # để sau này nháy đúp sửa được chữ vừa thêm
+                overlay.dung_thang(self.doc.d, i)
+                rot = 0
             try:
                 pg.wrap_contents()
             except Exception:
                 pass
-            put_texts(pg, ins)
+            if rot:
+                ins = [(*(fitz.Point(x, y) * derot), *kh) for x, y, *kh in ins]
+            put_texts(pg, ins, rot)
             self.doc.end([i])
             self.message.emit("Đã thêm chữ. Dùng công cụ Chỉnh sửa (E) để di chuyển.")
         ed.done.connect(fin)
@@ -1786,8 +1813,9 @@ class PdfView(QAbstractScrollArea):
     def insert_pdf_object(self, src, w=None):
         """Đặt trang 1 của src (công thức) vào giữa màn hình."""
         i, u = self.center_U()
+        k = (w / src[0].rect.width) if w else 1
+        src = overlay.turned(src, self.doc.d[i].rotation)
         r = src[0].rect
-        k = (w / r.width) if w else 1
         box = fitz.Rect(u.x - r.width * k / 2, u.y - r.height * k / 2, u.x + r.width * k / 2, u.y + r.height * k / 2)
         self.doc.begin("Chèn")
         pg = self.doc.d[i]
@@ -1805,9 +1833,11 @@ class PdfView(QAbstractScrollArea):
         pm = fitz.open(path)
         r = pm[0].rect
         pm.close()
-        W, H = self.doc.d[i].cropbox.width, self.doc.d[i].cropbox.height
+        W, H = self.doc.d[i].rect.width, self.doc.d[i].rect.height
         k = min(1, .5 * W / r.width, .45 * H / r.height)
         w, h = r.width * k, r.height * k
+        if self.doc.d[i].rotation % 180:
+            w, h = h, w
         box = fitz.Rect(u.x - w / 2, u.y - h / 2, u.x + w / 2, u.y + h / 2)
         self.doc.begin("Chèn ảnh")
         pg = self.doc.d[i]
@@ -1815,7 +1845,7 @@ class PdfView(QAbstractScrollArea):
             pg.wrap_contents()
         except Exception:
             pass
-        x = pg.insert_image(box, filename=path, rotate=-pg.rotation)
+        x = pg.insert_image(box, filename=path, rotate=pg.rotation)
         for q in (x, int((self.doc.d.xref_get_key(x, "SMask")[1].split() or ["0"])[0]) if self.doc.d.xref_get_key(x, "SMask")[0] == "xref" else 0):
             if q and self.doc.d.xref_get_key(q, "Filter")[0] == "null":      # nén lại để lưu & hoàn tác nhẹ
                 self.doc.d.update_stream(q, self.doc.d.xref_stream(q), compress=True)

@@ -828,12 +828,12 @@ def subset_file(path, chars):
     return "HT" + key, out
 
 
-def put_texts(page, inserts):
-    """inserts: [(x, y, chữ, tệp font, cỡ, rgb)]"""
+def put_texts(page, inserts, xoay=0):
+    """inserts: [(x, y, chữ, tệp font, cỡ, rgb)]; xoay = cờ xoay của trang nếu muốn chữ nhìn thẳng"""
     by = {}
     for x, y, txt, path, *_ in inserts:
         by.setdefault(path, set()).update(txt)
     fs = {p: subset_file(p, c) for p, c in by.items()}
     for x, y, txt, path, size, rgb in inserts:
         tag, file = fs[path]
-        page.insert_text(fitz.Point(x, y), txt, fontsize=size, fontname=tag, fontfile=file, color=rgb)
+        page.insert_text(fitz.Point(x, y), txt, fontsize=size, fontname=tag, fontfile=file, color=rgb, rotate=xoay)

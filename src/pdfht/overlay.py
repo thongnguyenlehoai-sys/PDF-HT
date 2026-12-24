@@ -30,6 +30,42 @@ def turned(src, rot):
     return out
 
 
+def _dung_thang(pg):
+    """Trang mang cờ xoay (thường gặp ở bản scan) → xoay hẳn nội dung, bỏ cờ; nhìn vẫn y như cũ."""
+    pg.wrap_contents()
+    pg.remove_rotation()
+    fitz.TOOLS._insert_contents(pg, b"q\n", False)        # khép kín phép xoay để nội dung thêm sau không bị xoay theo
+    fitz.TOOLS._insert_contents(pg, b"\nQ\n", True)
+
+
+def thu_dung_thang(doc, i):
+    """Thử dựng thẳng trên bản sao của trang i. Trả về bản sao nếu hình không đổi, None nếu không nên làm."""
+    pg = doc[i]
+    if not pg.rotation or pg.cropbox != pg.mediabox or next(pg.widgets(), None) is not None:
+        return None
+    try:
+        one = fitz.open()
+        one.insert_pdf(doc, from_page=i, to_page=i)
+        k = min(1, 900 / max(pg.rect.width, pg.rect.height))
+        ve = lambda: one[0].get_pixmap(matrix=fitz.Matrix(k, k), colorspace=fitz.csGRAY, alpha=False)
+        a = ve()
+        _dung_thang(one[0])
+        b = ve()
+        if one[0].rotation or (a.width, a.height) != (b.width, b.height):
+            return None
+        lech = sum(abs(x - y) > 60 for x, y in zip(a.samples, b.samples))
+        return one if lech <= .004 * len(a.samples) else None
+    except Exception:
+        return None
+
+
+def dung_thang(doc, i):
+    """Dựng thẳng trang i (đã thử được). Trả về ma trận đổi toạ độ U cũ → U mới."""
+    m = fitz.Matrix(doc[i].rotation_matrix)
+    _dung_thang(doc[i])
+    return m
+
+
 def set_rect(pg, xref, r):
     """Đặt vị trí chú thích/ô biểu mẫu (toạ độ U) mà không vẽ lại hình của nó."""
     q = fitz.Rect(r) * ~pg.transformation_matrix
@@ -488,7 +524,10 @@ def button_on(doc, x):
 
 def text_ap(doc, i, x, rect, text, size, multi):
     """Vẽ lại nội dung ô chữ bằng font Việt để hiển thị đồng đều."""
+    rot = doc[i].rotation
     W, H = max(4, rect.width), max(4, rect.height)
+    if rot % 180:
+        W, H = H, W
     f = fonts.family_file("Arial")
     fo = font_obj(f)
     lines = text.split("\n") if multi else [text.replace("\n", " ")]
@@ -518,7 +557,7 @@ def text_ap(doc, i, x, rect, text, size, multi):
     if text:
         y = size * 1.15 + 1 if multi else H / 2 + size * .36
         put_texts(p, [(4, y + k * size * 1.25, t, f, size, (0, 0, 0)) for k, t in enumerate(out) if t.strip() and y + k * size * 1.25 < H + 1])
-    src = turned(d, 0)
+    src = turned(d, rot)
     ap = form_xobject(doc, src)
     doc.xref_set_key(x, "AP", f"<</N {ap} 0 R>>")
 

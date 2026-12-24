@@ -239,7 +239,9 @@ class Feat:
         a, b = s
         if t == "callout":
             v.add_annot(i, dict(kind="line", pts=[(b.x, b.y), (a.x, a.y)], color=self.o.color, width=max(1.4, min(2.4, self.o.width)), end=True))
-            v.start_text(i, fitz.Point(b.x + 4, b.y + (8 if b.y >= a.y else -6)))
+            m = v.doc.d[i].rotation_matrix
+            p, q = fitz.Point(a) * m, fitz.Point(b) * m
+            v.start_text(i, fitz.Point(q.x + 4, q.y + (8 if q.y >= p.y else -6)) * ~m)
             return
         cm = math.dist(a, b) / 72 * 2.54 * self.scale
         txt = f"{cm:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " cm"

@@ -1,4 +1,3 @@
-- **Tự chọn cách mở nhiều tệp**: chung một cửa sổ theo thẻ như trước, hoặc **mỗi tệp một cửa sổ riêng**. Chọn ở thẻ **Trang chủ → Cửa sổ** (hoặc bấm chuột phải vào thẻ tên tệp); phần mềm nhớ lựa chọn này.
-- **Tách thẻ ra cửa sổ riêng**: kéo thẻ ra ngoài rồi thả, hoặc bấm chuột phải vào thẻ → *Tách thẻ này ra cửa sổ riêng*. Phần đang sửa chưa lưu và lịch sử hoàn tác được giữ nguyên.
-- **Gộp lại thành thẻ**: kéo thẻ lên đầu cửa sổ PDF-HT kia, hoặc *Cửa sổ → Gộp các cửa sổ thành thẻ*.
-- *So sánh hai tệp* chọn được cả tệp đang mở ở cửa sổ khác.
+- **Sửa lỗi gõ chữ bị dựng đứng trên trang scan**: chữ thêm vào giờ luôn đứng thẳng, đúng chỗ bấm, và nháy đúp sửa lại được. Công thức, ảnh chèn thêm, lời chú và chữ điền trong ô biểu mẫu cũng vậy.
+- Trang bị xoay: phím mũi tên và *Nhân bản* dời đối tượng đúng hướng nhìn thấy; chữ có sẵn nhìn thẳng thì nháy đúp sửa được.
+- Có từ bản 1.6: chọn mở các tệp theo thẻ hoặc mỗi tệp một cửa sổ riêng (**Trang chủ → Cửa sổ**).
