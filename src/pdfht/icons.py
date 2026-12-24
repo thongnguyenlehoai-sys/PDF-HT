@@ -16,6 +16,7 @@ P = {
  "zoomin": '<circle class="a" cx="10.500" cy="10.500" r="6.500"/><path class="a" d="M15.500 15.500L21 21"/><path class="b" d="M7.500 10.500h6M10.500 7.500v6"/>',
  "fitw": '<rect class="a" x="3" y="5" width="18" height="14" rx="1.500"/><path class="b" d="M6 12h12M8.500 9.500L6 12l2.500 2.500M15.500 9.500L18 12l-2.500 2.500"/>',
  "fitp": '<rect class="a" x="6" y="3" width="12" height="18" rx="1.500"/><path class="b" d="M12 6v12M9.500 8.500L12 6l2.500 2.500M9.500 15.500L12 18l2.500-2.500"/>',
+ "cuaso": '<path class="a" d="M8 8V4h13v11h-4"/><path class="b" d="M3 9h13v11H3zM3 12.500h13"/>',
  "two": '<rect class="a" x="3" y="4" width="8" height="16" rx="1"/><rect class="b" x="13" y="4" width="8" height="16" rx="1"/>',
  "full": '<path class="a" d="M4 9V4h5M15 4h5v5"/><path class="b" d="M20 15v5h-5M9 20H4v-5"/>',
  "rotate": '<path class="a" d="M20 12a8 8 0 1 1-2.500-5.800"/><path class="b" d="M20.500 3v4.500H16"/>',

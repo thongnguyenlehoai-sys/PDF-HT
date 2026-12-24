@@ -9,7 +9,7 @@ import time
 from PySide6.QtCore import QObject, QUrl, QTimer, QSettings, Qt
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTextBrowser, QMessageBox, QApplication, QCheckBox
-from . import nen, theme
+from . import cuaso, nen, theme
 from .phienban import VERSION, REPO
 from .theme import PopButton, ProgressBar
 from .progress import Banner
@@ -63,9 +63,21 @@ open "$APP"
 
 
 class Updater(QObject):
-    def __init__(self, win):
-        super().__init__(win)
-        self.win = win
+    _chung = None
+
+    @classmethod
+    def chung(cls):
+        """Một bộ cập nhật dùng chung cho mọi cửa sổ."""
+        if cls._chung is None:
+            cls._chung = cls(QApplication.instance())
+        return cls._chung
+
+    @property
+    def win(self):
+        return cuaso.truoc()
+
+    def __init__(self, cha=None):
+        super().__init__(cha)
         self.net = QNetworkAccessManager(self)
         # GitHub chuyển hướng tệp tải về sang máy chủ khác: phải đi theo (đặt trên từng yêu cầu thì PySide bỏ qua)
         self.net.setRedirectPolicy(QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
@@ -103,6 +115,8 @@ class Updater(QObject):
     def _got(self, r, quiet):
         self.busy = False
         r.deleteLater()
+        if self.win is None:                     # đang thoát
+            return
         if r.error() != QNetworkReply.NetworkError.NoError:
             if not quiet:
                 QMessageBox.warning(self.win, "PDF-HT", "Chưa kiểm tra được bản mới. Thầy xem lại kết nối mạng rồi thử lại.\n\n" + r.errorString())
@@ -260,8 +274,8 @@ class UpdateDialog(QDialog):
             nen.open_file(self.out)
             return self.accept()
         self.accept()
-        if not self.win.close():                 # Thầy bấm Huỷ khi được hỏi lưu tệp → thôi, để lần sau
-            self.win.say("Đã tải bản mới nhưng chưa cài. Bấm Trợ giúp → Kiểm tra cập nhật để cài sau.")
+        if not cuaso.dong_het():                 # Thầy bấm Huỷ khi được hỏi lưu tệp → thôi, để lần sau
+            self.up.win.say("Đã tải bản mới nhưng chưa cài. Bấm Trợ giúp → Kiểm tra cập nhật để cài sau.")
             return
         log = open(os.path.join(nen.cache_dir(), "cap_nhat.log"), "w")
         if nen.WIN:

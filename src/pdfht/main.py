@@ -42,6 +42,8 @@ from pdfht.printing import PrintDialog
 from pdfht.teach import Casio, Ruler, Protractor, Timer, PenBar
 from pdfht.feat import Feat, TIPS
 from pdfht.gadgets import PageGrid, LockBar
+from pdfht import cuaso
+from pdfht.cuaso import CuaSo
 from pdfht import more, vi
 
 
@@ -153,6 +155,10 @@ class Header(QWidget):
             b.setVisible(k in show)
         self.more.setVisible(len(show) < n)
 
+    def cho_ten(self, can=60):
+        """Còn chỗ ghi tên tệp ở bên phải các thẻ không."""
+        return not self.small and bool(self.tabs) and self.mode.x() - self.tabs[-1].geometry().right() >= can
+
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self.fit()
@@ -189,9 +195,7 @@ class Header(QWidget):
         p.drawText(r, Qt.AlignmentFlag.AlignCenter, "v" + VERSION)
         v = self.win.view()
         right = self.tabs[-1].geometry().right() if self.tabs else 0
-        if self.tabs and self.mode.x() - right < 60:
-            v = None
-        if v:
+        if v and self.cho_ten():
             f.setPixelSize(12)
             f.setWeight(QFont.Weight.Medium)
             p.setFont(f)
@@ -358,9 +362,15 @@ class DocTabs(QTabBar):
         self.setDrawBase(False)
         self.setElideMode(Qt.TextElideMode.ElideMiddle)
         self.hov = -1
+        self.keo, self.dang_keo, self.goi_y = None, False, None      # kéo thẻ ra ngoài để tách
+        self.nhan = QLabel(self, Qt.WindowType.ToolTip)
+        self.nhan.setStyleSheet(f"background:{theme.BUR_D}; color:#fff; padding:7px 12px; font-size:13px; font-weight:600;")
+        self.nhan.hide()
         self.setMouseTracking(True)
 
     closeReq = Signal(int)
+    menuReq = Signal(int, QPoint)
+    thaReq = Signal(int, QPoint)
 
     def tabSizeHint(self, i):
         return QSize(min(260, self.fontMetrics().horizontalAdvance(self.tabText(i)) + 96), 34)
@@ -398,21 +408,59 @@ class DocTabs(QTabBar):
         if k != self.hov:
             self.hov = k
             self.update()
+        if self.keo is not None and e.buttons() & Qt.MouseButton.LeftButton:
+            q, g = e.position(), e.globalPosition().toPoint()
+            on = not self.rect().adjusted(-30, -30, 30, 30).contains(q.toPoint())
+            if on != self.dang_keo:
+                self.dang_keo = on
+                self.setCursor(Qt.CursorShape.ClosedHandCursor) if on else self.unsetCursor()
+                self.nhan.setVisible(on)
+            if on:
+                self.nhan.setText(self.goi_y(g) if self.goi_y else "")
+                self.nhan.adjustSize()
+                self.nhan.move(g + QPoint(16, 18))
+            return
         super().mouseMoveEvent(e)
+
+    def _thoi_keo(self):
+        k, on = self.keo, self.dang_keo
+        self.keo, self.dang_keo = None, False
+        self.nhan.hide()
+        self.unsetCursor()
+        return k if on else None
+
+    def mouseReleaseEvent(self, e):
+        super().mouseReleaseEvent(e)
+        if e.button() == Qt.MouseButton.LeftButton:
+            k = self._thoi_keo()
+            if k is not None and k < self.count():
+                g = e.globalPosition().toPoint()
+                QTimer.singleShot(0, self, lambda: self.thaReq.emit(k, g))
+
+    def contextMenuEvent(self, e):
+        k = self.tabAt(e.pos())
+        if k >= 0:
+            self.menuReq.emit(k, e.globalPos())
 
     def leaveEvent(self, e):
         self.hov = -1
         self.update()
 
     def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.RightButton:
+            return
         for i in range(self.count()):
             if self._x(i).contains(e.position()) or (e.button() == Qt.MouseButton.MiddleButton and self.tabRect(i).contains(e.position().toPoint())):
                 self.closeReq.emit(i)
                 return
         super().mousePressEvent(e)
+        k = self.tabAt(e.position().toPoint())
+        self.keo = k if e.button() == Qt.MouseButton.LeftButton and k >= 0 else None
 
 
-class Main(Feat, QMainWindow):
+class Main(CuaSo, Feat, QMainWindow):
+    gom, gom_tm, gom_dlg = {}, {}, {}            # tệp gửi tới từ menu chuột phải (chung mọi cửa sổ)
+
     def __init__(self):
         super().__init__()
         self.o = Opts()
@@ -421,7 +469,7 @@ class Main(Feat, QMainWindow):
         self.resize(1360, 880)
         self.views = []
         self.feat_init()
-        self.updater = Updater(self)
+        self.updater = Updater.chung()
         self.full = False
         self.native_top = False
         try:
@@ -451,7 +499,10 @@ class Main(Feat, QMainWindow):
         v.addWidget(self.ribbon)
         self.tabs = DocTabs()
         self.tabs.currentChanged.connect(self._tab)
-        self.tabs.closeReq.connect(self.close_tab)
+        self.tabs.closeReq.connect(self.dong_the)
+        self.tabs.menuReq.connect(self._menu_the)
+        self.tabs.thaReq.connect(self._tha_the)
+        self.tabs.goi_y = self._goi_y_keo
         v.addWidget(self.tabs)
         self.lockbar = LockBar(self)
         v.addWidget(self.lockbar)
@@ -470,6 +521,7 @@ class Main(Feat, QMainWindow):
         self.stack.addWidget(self.welcome)
         self._status(v)
         self.toolbtn = {}
+        self._lenh_cua_so()
         self._ribbons()
         self._menus()
         self._keys()
@@ -492,7 +544,6 @@ class Main(Feat, QMainWindow):
         self.side.b_delmark.clicked.connect(self.del_bookmark)
         self.setAcceptDrops(True)
         self.reading_on = False
-        self.gom, self.gom_tm, self.gom_dlg = {}, {}, {}     # tệp gửi tới từ menu chuột phải
         self.rprev = "day"
         self._watch = PeekWatch(self)
         self.set_ribbon(0)
@@ -514,7 +565,8 @@ class Main(Feat, QMainWindow):
 
     def showEvent(self, e):
         super().showEvent(e)
-        QTimer.singleShot(0, self._insets)
+        self._vao()
+        QTimer.singleShot(0, self, self._insets)
 
     # ------------------------------------------------------------------ dựng giao diện
     def _status(self, v):
@@ -632,7 +684,8 @@ class Main(Feat, QMainWindow):
                 R("Chụp vùng", "camera", T("snap"), "Kéo khung để chụp, rồi ⌘V dán sang Word, Zalo", "snap"))
         p.group("Xem", M(("Phóng to", "zoomin", lambda: self.zoom(1.15)), ("Thu nhỏ", "zoomout", lambda: self.zoom(1 / 1.15))),
                 M(("Vừa rộng", "fitw", V(lambda v: v.set_fit("width"))), ("Vừa trang", "fitp", V(lambda v: v.set_fit("page")))),
-                R("Hai trang", "two", V(lambda v: v.set_two(not v.two))), R("Toàn\nmàn hình", "full", self.present, "Toàn màn hình (F11)"))
+                R("Hai trang", "two", V(lambda v: v.set_two(not v.two))), R("Toàn\nmàn hình", "full", self.present, "Toàn màn hình (F11)"),
+                R("Cửa sổ", "cuaso", None, "Mở theo thẻ hay mỗi tệp một cửa sổ, tách thẻ, gộp cửa sổ", menu=self.menu_cua_so(QMenu(self))))
         p.group("Trang", R("Xoay trang", "rotate", lambda: self.rotate_quick()), R("Lưới trang", "pgrid", self.toggle_pagegrid, "Xem mọi trang dạng lưới để chọn, kéo đổi thứ tự"))
         p.group("Tìm & đọc", R("Tìm", "search", lambda: self.open_find(False), "Tìm (⌘F)"), R("Thay thế", "replace", lambda: self.open_find(True), "Thay thế (⌥⌘F)"),
                 R("Chế độ đọc", "read", self.reading, "Ẩn bớt thanh công cụ (⌘R)"))
@@ -924,7 +977,7 @@ class Main(Feat, QMainWindow):
         V = lambda f: (lambda: self.view() and f(self.view()))
         menu("Tệp", [("Mở…", self.open_dialog, "Ctrl+O"), ("Bảng trắng mới", self.whiteboard, "Ctrl+N"), None, ("Lưu", self.save, "Ctrl+S"), ("Lưu thành…", self.save_as, "Ctrl+Shift+S"),
                      ("In…", self.print_, "Ctrl+P"), None, ("Ghép tệp…", self.merge), ("Tạo mới…", self.new_pdf), ("Từ bộ nhớ tạm", self.from_clipboard), ("In nhiều tệp…", self.print_many), ("Hàng loạt…", self.batch), None,
-                     ("Thuộc tính…", self.props), ("Khôi phục bản đã lưu", self.revert), ("Đóng thẻ", lambda: self.close_tab(self.tabs.currentIndex()), "Ctrl+W")])
+                     ("Thuộc tính…", self.props), ("Khôi phục bản đã lưu", self.revert), ("Đóng thẻ", lambda: self.dong_the(self.tabs.currentIndex()), "Ctrl+W")])
         menu("Sửa", [("Hoàn tác", self.undo, "Ctrl+Z"), ("Làm lại", self.redo, "Ctrl+Shift+Z"), None, ("Sao chép", self.copy, "Ctrl+C"), ("Chọn tất cả chữ", V(lambda v: v.select_all()), "Ctrl+A"),
                      ("Nhân bản đối tượng", V(lambda v: v.duplicate()), "Ctrl+D"), None, ("Tìm…", lambda: self.open_find(False), "Ctrl+F"),
                      ("Tìm và thay thế…", lambda: self.open_find(True), ["Ctrl+Alt+F", "Meta+H"])])
@@ -937,6 +990,7 @@ class Main(Feat, QMainWindow):
                        ("Đầu & chân trang…", self.headfoot), ("Hình mờ…", self.watermark), ("Nền trang…", self.background), None, ("Xoay trang…", self.rotate), ("Xoá trang…", self.del_pages)])
         menu("Công cụ", [("Nhận dạng chữ (OCR)…", self.ocr), ("So sánh hai tệp…", self.compare), ("Đọc to", self.read_aloud), None, ("Con dấu…", self.stamp), ("Chữ kí tay…", self.signature), ("Kí số…", self.sign),
                          ("Kiểm tra chữ kí số", self.verify), None, ("Đặt mật khẩu…", self.password), ("Gỡ mật khẩu", self.unpassword), ("Xoá thông tin ẩn…", self.scrub)])
+        self.menu_cua_so(mb.addMenu("Cửa sổ"))
         menu("Trợ giúp", [("Cách dùng", self.help), ("Phím tắt", self.keys_help), ("Kiểm tra cập nhật…", lambda: self.updater.check()), ("Giới thiệu PDF-HT", self.about)])
 
     def _keys(self):
@@ -985,7 +1039,7 @@ class Main(Feat, QMainWindow):
         v = self.view()
         on = v is not None
         self.side.setVisible(on and not self.full and not self.reading_on)
-        self.tabs.setVisible(bool(self.views) and not self.full)
+        self._hien_the()
         if on:
             n = len(v.doc)
             self.pg.blockSignals(True)
@@ -996,8 +1050,10 @@ class Main(Feat, QMainWindow):
             self._zoomed(v.z / PX)
             k = self.views.index(v)
             self.tabs.setTabText(k, ("• " if v.doc.dirty else "") + v.doc.title)
-            self.setWindowTitle("PDF-HT" if self.native_top else f"{v.doc.title} — PDF-HT")
+            self.setWindowTitle(("• " if v.doc.dirty else "") + f"{v.doc.title} — PDF-HT")
             self.setWindowModified(False)
+        else:
+            self.setWindowTitle("PDF-HT")
         self.lockbar.setVisible(on and bool(v.doc.lock) and not self.full)
         if on:
             self.lockbar.set(v.doc.lock)
@@ -1172,11 +1228,16 @@ class Main(Feat, QMainWindow):
             self.open_path(f)
 
     def open_path(self, path):
+        """Mở tệp (đang mở sẵn thì đưa nó ra trước). Trả về cửa sổ chứa tệp."""
         path = os.path.abspath(path)
-        for k, v in enumerate(self.views):
-            if v.doc.path == path:
-                self.tabs.setCurrentIndex(k)
-                return
+        nc = os.path.normcase
+        for v in self.moi_the():
+            if v.doc.path and nc(v.doc.path) == nc(path):
+                w = next(w for w in [self] + cuaso.MO if v in w.views)
+                w.tabs.setCurrentIndex(w.views.index(v))
+                if w is not self:
+                    w.len_truoc()
+                return w
         ext = os.path.splitext(path)[1].lower()
         if ext in ops.OFFICE + ops.TXT:
             def g():
@@ -1185,7 +1246,9 @@ class Main(Feat, QMainWindow):
             ok, doc = run_task(self, "Mở tệp Office", g(), quiet=True)
             if ok:
                 doc.dirty = True
-                self.add_doc(doc)
+                w = self.dich()
+                w.add_doc(doc)
+                return w
             return
         pw = None
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -1210,8 +1273,10 @@ class Main(Feat, QMainWindow):
         self._remember(path)
         is_img = ext in IMG
         doc = Document(d, None if is_img else path, os.path.splitext(os.path.basename(path))[0] + ".pdf" if is_img else None)
-        self.add_doc(doc)
-        self.say(f"Đã mở {doc.title} — {len(doc)} trang.")
+        w = self.dich()
+        w.add_doc(doc)
+        w.say(f"Đã mở {doc.title} — {len(doc)} trang.")
+        return w
 
     def add_doc(self, doc):
         v = PdfView(doc, self.o)
@@ -1262,6 +1327,7 @@ class Main(Feat, QMainWindow):
                 self.search()
         else:
             self.stack.setCurrentWidget(self.welcome)
+            self.welcome.refresh()
             for g in (self.pgrid, self.reader, self.loupe):
                 if g:
                     g.hide()
@@ -1382,7 +1448,15 @@ class Main(Feat, QMainWindow):
             b.exec()
             if b.clickedButton() is c or (b.clickedButton() is s and not self.save()):
                 return False
-        self.views.pop(k)
+        self._go_the(k)
+        return True
+
+    def _go_the(self, k):
+        """Bỏ thẻ k khỏi cửa sổ này (không hỏi lưu)."""
+        v = self.views.pop(k)
+        if self.reader and self.reader.view is v:
+            self.reader.stop()
+            self.reader.view = None
         self.tabs.blockSignals(True)
         self.tabs.removeTab(k)
         self.tabs.blockSignals(False)
@@ -1392,7 +1466,6 @@ class Main(Feat, QMainWindow):
         for n in ("ruler", "prot"):
             setattr(self, n, None)
         self._tab(self.tabs.currentIndex())
-        return True
 
     def closeEvent(self, e):
         while self.views:
@@ -1401,6 +1474,7 @@ class Main(Feat, QMainWindow):
                 return
         self.o.s.setValue("geo", self.saveGeometry())
         e.accept()
+        self._ra()
 
     def changeEvent(self, e):
         if e.type() == QEvent.Type.WindowStateChange:
@@ -1413,6 +1487,8 @@ class Main(Feat, QMainWindow):
             self.thb.setVisible(self.width() >= 700)
             for b in (self.b_first, self.b_last):
                 b.setVisible(self.width() >= 560)
+        if hasattr(self, "find"):
+            self._hien_the()
         if hasattr(self, "pgrid") and self.pgrid.isVisible():
             QTimer.singleShot(0, self.pgrid.place)
         if hasattr(self, "find") and self.find.isVisible():
@@ -2031,9 +2107,9 @@ class Main(Feat, QMainWindow):
         d = fitz.open()
         d.new_page(width=960, height=600)
         doc = Document(d, None, "Bảng trắng.pdf")
-        v = self.add_doc(doc)
-        v.set_tool("pen")
-        self.set_ribbon(2)
+        w = self.dich()
+        w.add_doc(doc).set_tool("pen")
+        w.set_ribbon(2)
 
     def board_page(self):
         v = self.need()
@@ -2078,6 +2154,7 @@ class Main(Feat, QMainWindow):
 <h3 style='color:#7B1230'>Tìm và thay thế</h3>⌘F để tìm, ⌥⌘F để thay. <b>Thay tất cả</b> sửa cả tệp trong một lần bấm.
 <h3 style='color:#7B1230'>Xử lí trang</h3>Thẻ <b>Công cụ trang</b>: ghép, tách, trích xuất, xoay, xoá, cắt lề, đánh số. Kéo thả hình trang ở cột trái để đổi thứ tự.
 <h3 style='color:#7B1230'>In</h3>⌘P: nhiều trang/tờ, sách gấp, hai mặt, làm trắng nền bản scan, hoặc lưu thành PDF.
+<h3 style='color:#7B1230'>Nhiều tệp cùng lúc</h3>Thẻ <b>Trang chủ</b> → <b>Cửa sổ</b>: chọn mở các tệp theo thẻ hay mỗi tệp một cửa sổ riêng. Kéo một thẻ ra ngoài (hoặc bấm chuột phải vào thẻ) để tách nó thành cửa sổ; kéo thẻ lên đầu cửa sổ khác để gộp lại.
 <h3 style='color:#7B1230'>Dạy học</h3>F11 để trình chiếu kèm thanh bút. Bút vẽ xong <b>giữ yên 0,6 giây</b> sẽ tự nắn thành đường thẳng, hình tròn, tam giác, chữ nhật.
 <h3 style='color:#7B1230'>Con dấu, chữ kí, chú thích</h3>Thẻ <b>Vẽ &amp; Chú thích</b>: chọn con dấu hoặc chữ kí rồi bấm vào trang; kéo để di chuyển, kéo ô vuông để phóng to. Danh sách chú thích nằm ở cột trái.
 <h3 style='color:#7B1230'>Biểu mẫu</h3>Thẻ <b>Biểu mẫu</b>: đánh ✓ ✗, đặt ô gõ chữ, ô chọn cho học sinh điền. <b>Dò ô tự động</b> biến chỗ chấm …… thành ô; <b>Gộp phiếu → Excel</b> gom câu trả lời.
@@ -2088,7 +2165,7 @@ class Main(Feat, QMainWindow):
         rows = [("Q / W / E", "Chọn · Bàn tay · Chỉnh sửa"), ("B / M / X", "Bút · Tô sáng · Tẩy"), ("T / L", "Thêm chữ · Con trỏ laser"), ("← →", "Trang trước / sau"),
                 ("F11 hoặc ⌃⌘F", "Trình chiếu toàn màn hình"), ("⌘F / ⌥⌘F", "Tìm / Thay thế"), ("⌘O  ⌘S  ⇧⌘S  ⌘P", "Mở · Lưu · Lưu thành · In"), ("⌘Z / ⇧⌘Z", "Hoàn tác / Làm lại"),
                 ("⌘B  ⌘I  ⌘U", "Đậm · Nghiêng · Gạch chân (khi đang sửa chữ)"), ("⌘↩ / Esc", "Xong / Huỷ khi đang sửa chữ"), ("⌘+  ⌘−  ⌘0", "Phóng to · Thu nhỏ · 100%"),
-                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
+                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⇧⌘N", "Cửa sổ mới"), ("⇧⌘T / ⇧⌘G", "Tách thẻ ra cửa sổ riêng / Gộp các cửa sổ"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
         D.info(self, "Phím tắt", "<table cellpadding=7>" + "".join(f"<tr><td style='color:#7B1230; font-weight:700'>{a}</td><td>{b}</td></tr>" for a, b in rows) + "</table>", 520)
 
     def about(self):
@@ -2099,13 +2176,13 @@ class Main(Feat, QMainWindow):
 class App(QApplication):
     def __init__(self, argv):
         super().__init__(argv)
-        self.win, self.pending = None, []
+        self.san_sang, self.pending = False, []
 
     def event(self, e):
         if e.type() == QEvent.Type.FileOpen:
             f = e.file()
             if f:
-                self.win.open_path(f) if self.win else self.pending.append(f)
+                mo_tep([f]) if self.san_sang and cuaso.truoc() else self.pending.append(f)
             return True
         return super().event(e)
 
@@ -2120,11 +2197,21 @@ def _tu_nhien(p):
     return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", os.path.basename(p))]
 
 
+def mo_tep(fs):
+    """Mở các tệp từ bên ngoài (nháy đúp, menu chuột phải) rồi đưa cửa sổ chứa tệp ra trước."""
+    w = None
+    for f in fs:
+        w = cuaso.truoc().open_path(f) or w
+    if w:
+        w.len_truoc()
+
+
 def handle(win, m):
-    win.raise_()
-    win.activateWindow()
     fs = m.get("files", [])
     mode = m.get("mode")
+    if fs and mode not in ("merge", "topdf"):
+        return mo_tep(fs)
+    win.len_truoc()
     if mode in ("merge", "topdf"):
         # Windows mở mỗi tệp được chọn bằng một lệnh riêng: gom lại trong chốc lát rồi mới mở một hộp duy nhất
         d = win.gom_dlg.get(mode)
@@ -2138,13 +2225,10 @@ def handle(win, m):
         g += [f for f in fs if f not in g]
         t = win.gom_tm.get(mode)
         if t is None:
-            t = win.gom_tm[mode] = QTimer(win)
+            t = win.gom_tm[mode] = QTimer(QApplication.instance())
             t.setSingleShot(True)
-            t.timeout.connect(lambda mode=mode: _mo_gom(win, mode))
+            t.timeout.connect(lambda mode=mode: _mo_gom(cuaso.truoc() or win, mode))
         t.start(900 if nen.WIN else 150)
-    else:
-        for f in fs:
-            win.open_path(f)
 
 
 def _mo_gom(win, mode):
@@ -2171,6 +2255,9 @@ def main():
         s.connectToServer(SOCK)
         if not s.waitForConnected(250):
             return False
+        if nen.WIN:                        # cho phép PDF-HT đang chạy tự đưa cửa sổ của nó lên trên
+            import ctypes
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)
         s.write(json.dumps(msg).encode() + b"\n")
         s.waitForBytesWritten(1000)
         s.disconnectFromServer()
@@ -2203,12 +2290,14 @@ def main():
         if issubclass(t, KeyboardInterrupt):
             return
         traceback.print_exception(t, ex, tb)
+        w = cuaso.truoc()
+        if w is None or "already deleted" in str(ex):          # việc hẹn giờ của một cửa sổ vừa đóng: bỏ qua
+            return
         if issubclass(t, Locked):
-            QTimer.singleShot(0, lambda: QMessageBox.information(win, "PDF-HT", str(ex)))
+            QTimer.singleShot(0, lambda: QMessageBox.information(w, "PDF-HT", str(ex)))
         else:
-            win.say(f"Có lỗi: {ex}")
+            w.say(f"Có lỗi: {ex}")
     sys.excepthook = oops
-    app.win = win
 
     def conn():
         c = srv.nextPendingConnection()
@@ -2216,7 +2305,7 @@ def main():
         def rd():
             while c.canReadLine():
                 try:
-                    handle(win, json.loads(bytes(c.readLine()).decode()))
+                    handle(cuaso.truoc(), json.loads(bytes(c.readLine()).decode()))
                 except ValueError:
                     pass
         c.readyRead.connect(rd)
@@ -2233,8 +2322,9 @@ def main():
     win.show()
     win.updater.auto()
     handle(win, msg)
-    for f in app.pending:
-        win.open_path(f)
+    del win                                # cửa sổ do cuaso.MO giữ, đóng là dọn được
+    mo_tep(app.pending)
+    app.san_sang = True
     return app.exec()
 
 

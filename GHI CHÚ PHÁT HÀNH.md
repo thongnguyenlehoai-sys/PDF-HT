@@ -1,3 +1,4 @@
-- **Thu hẹp cửa sổ được nhiều hơn** để đặt PDF-HT cạnh Word khi chia đôi, chia ba màn hình (trước đây cứng ở khoảng 1020 điểm, nay xuống được 460 điểm).
-  - Khi hẹp, các thẻ không đủ chỗ được gom vào nút **»**; thẻ đang dùng luôn thấy được.
-  - Thanh trạng thái, thanh tìm kiếm, lưới trang và màn hình chào tự co theo.
+- **Tự chọn cách mở nhiều tệp**: chung một cửa sổ theo thẻ như trước, hoặc **mỗi tệp một cửa sổ riêng**. Chọn ở thẻ **Trang chủ → Cửa sổ** (hoặc bấm chuột phải vào thẻ tên tệp); phần mềm nhớ lựa chọn này.
+- **Tách thẻ ra cửa sổ riêng**: kéo thẻ ra ngoài rồi thả, hoặc bấm chuột phải vào thẻ → *Tách thẻ này ra cửa sổ riêng*. Phần đang sửa chưa lưu và lịch sử hoàn tác được giữ nguyên.
+- **Gộp lại thành thẻ**: kéo thẻ lên đầu cửa sổ PDF-HT kia, hoặc *Cửa sổ → Gộp các cửa sổ thành thẻ*.
+- *So sánh hai tệp* chọn được cả tệp đang mở ở cửa sổ khác.

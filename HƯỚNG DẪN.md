@@ -18,6 +18,7 @@
 | PDF → Excel, PowerPoint, trang web | Thẻ **Chuyển đổi** |
 | Che thông tin riêng, mật khẩu, kí số | Thẻ **Bảo vệ** |
 | Nhận dạng chữ bản scan (OCR), so sánh, đọc to, hàng loạt | Thẻ **Tiện ích** |
+| Mở theo thẻ hay mỗi tệp một cửa sổ | Thẻ **Trang chủ** → **Cửa sổ**; kéo thẻ ra ngoài để tách |
 | Trình chiếu kèm thanh bút | **F11** (hoặc fn+F11, ⌃⌘F) |
 | Menu chuột phải trong Finder | Thẻ **Trợ giúp** → *Cài menu chuột phải* |
 

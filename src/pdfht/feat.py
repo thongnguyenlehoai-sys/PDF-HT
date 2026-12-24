@@ -77,7 +77,7 @@ class Feat:
     def open_bytes(self, data, title):
         doc = Document(fitz.open(stream=data, filetype="pdf"), None, title)
         doc.dirty = True
-        return self.add_doc(doc)
+        return self.dich().add_doc(doc)
 
     # ------------------------------------------------------------------ đặt dấu
     def start_place(self, make, keep=False, w=None, note="Con dấu", say=None):
@@ -797,7 +797,8 @@ class Feat:
             self.say(f"Đã nhận dạng {r[0]} trang. Giờ tìm kiếm, bôi đen, sao chép được. Bấm ⌘S để lưu.")
 
     def compare(self):
-        d = G.CompareDlg(self, self.views, self.views.index(self.view()) if self.view() else 0)
+        vs = self.moi_the()                    # kể cả tệp đang mở ở cửa sổ khác
+        d = G.CompareDlg(self, vs, vs.index(self.view()) if self.view() else 0)
         if not d.exec():
             return
 
@@ -806,7 +807,7 @@ class Feat:
             for c, f in d.w:
                 k = c.currentData()
                 if k >= 0:
-                    src.append((self.views[k].doc.snap(), self.views[k].doc.title))
+                    src.append((vs[k].doc.snap(), vs[k].doc.title))
                 else:
                     yield 0, 0, f"Đang mở “{os.path.basename(f.path())}”"
                     q = yield from ops.load(f.path(), 0, 1)
@@ -818,8 +819,8 @@ class Feat:
             data, n, pages = r
             v = self.open_bytes(data, "So sánh.pdf")
             v.doc.dirty = False
-            self._sync()
-            self.say(f"Có {n} chỗ khác nhau trên {pages} trang. Đỏ = bị bỏ, xanh = thêm mới." if n else "Hai tệp giống hệt nhau.")
+            v.doc.stateChanged.emit()
+            v.message.emit(f"Có {n} chỗ khác nhau trên {pages} trang. Đỏ = bị bỏ, xanh = thêm mới." if n else "Hai tệp giống hệt nhau.")
 
     def batch(self, files=()):
         d = G.BatchDlg(self, files)
