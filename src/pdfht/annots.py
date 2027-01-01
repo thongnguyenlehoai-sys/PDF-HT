@@ -86,6 +86,10 @@ def apply_T(page, annot, T):
             return False
         if annot.type[0] == fitz.PDF_ANNOT_STAMP:        # con dấu: chỉ đổi khung, giữ nguyên hình
             from .overlay import set_rect
+            from . import oli
+            if oli.doc_ts(page.parent, annot.xref) and (abs(T.a - 1) > 1e-4 or abs(T.d - 1) > 1e-4):
+                oli.bien(page, annot, T)
+                return True
             set_rect(page, annot.xref, fitz.Rect(annot.rect) * T)
             return True
         try:
@@ -107,6 +111,9 @@ def copy_stamp(page, annot, T):
     b.set_info(title="PDF-HT", content="")
     doc.xref_set_key(b.xref, "AP", ap[1])
     doc.xref_set_key(b.xref, "PDFHT", "/Stamp")
+    from . import oli
+    if oli.doc_ts(doc, annot.xref):
+        doc.xref_set_key(b.xref, oli.KHOA, "(%s)" % doc.xref_get_key(annot.xref, oli.KHOA)[1].strip("()"))
     set_rect(page, b.xref, r)
 
 

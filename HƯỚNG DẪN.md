@@ -13,6 +13,7 @@
 | Word, Excel, PowerPoint → PDF; PDF → Word | Thẻ **Chuyển đổi** |
 | In nhiều trang/tờ, sách gấp, hai mặt | **⌘P**; khổ giấy và lề ở nút *Thiết lập trang…* |
 | Chụp một vùng rồi dán sang Word, Zalo | **⇧⌘X** hoặc *Trang chủ → Chụp vùng*, kéo quanh chỗ cần lấy, sang kia bấm **⌘V** |
+| Kẻ ô ly, dòng chấm để viết, sửa bài | *Vẽ & Chú thích → Ô viết* (hoặc *Dạy học*, ⇧⌘K): kéo khung, hoặc bấm một cái vào chỗ trống; kẻ xong viết ngay. Tẩy nét không mất ô; chuột phải lên ô để đổi cỡ, màu, xoá |
 | Đồng hồ đếm ngược giờ, phút, giây | *Dạy học → Đồng hồ*; đóng bảng hay thu nhỏ cửa sổ vẫn chạy |
 | Con dấu, chữ kí tay, lời chú, đo độ dài | Thẻ **Vẽ & Chú thích** |
 | Hình mờ, đầu/chân trang, đổi khổ giấy, lưới trang | Thẻ **Công cụ trang** |

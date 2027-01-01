@@ -30,7 +30,7 @@ from PySide6.QtGui import QPainter, QColor, QLinearGradient, QFont, QPen, QActio
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QLabel, QTabBar, QSplitter, QComboBox, QSpinBox,
                                QScrollArea, QFrame, QFileDialog, QMessageBox, QMenu, QInputDialog, QLineEdit, QColorDialog, QDoubleSpinBox, QGridLayout, QSizePolicy, QBoxLayout)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from pdfht import theme, icons, ops, fonts, annots, macos, nen
+from pdfht import theme, icons, ops, fonts, annots, macos, nen, oli
 from pdfht.capnhat import Updater
 from pdfht.theme import PopButton, ColorDot, ProgressBar
 from pdfht.progress import run_task
@@ -57,11 +57,18 @@ class Opts:
             self.theme = "Nền trắng"
         self.grid, self.grid_size = False, 16
         self.hide = False             # ẩn nét vẽ, chú thích
+        k, o, m = (str(self.s.value("oli", "ly4 0 xanh")).split() + ["", "", ""])[:3]      # ô viết: kiểu, cỡ ô mm (0 = tự động), màu
+        self.ke = [k if k in oli.KIEU else "ly4", int(o) if o.isdigit() and int(o) in oli.CO else 0, m if m in oli.MAU else "xanh"]
         self.qcolor = QColor(self.s.value("color", "#0B57D0"))
         self.width, self.dash, self.fill = float(self.s.value("width", 2.6)), False, None
         self.hcolor = (1.0, .88, .2)
         self.snap_pt, self.snap_angle = True, False
         self.family, self.fsize, self.bold, self.italic, self.under, self.fcolor = "Times New Roman", 12.0, False, False, False, (0, 0, 0)
+
+    def oli(self, pg):
+        """(kiểu, cỡ ô pt, màu) dùng cho trang pg."""
+        k, o, m = self.ke
+        return k, (o or oli.co_tu_dong(pg)) * oli.MM, m
 
     @property
     def color(self):
@@ -751,7 +758,7 @@ class Main(CuaSo, Feat, QMainWindow):
         p = RibbonPage()
         p.group("Bút", R("Bút viết", "pen", T("pen"), "Bút (B). Vẽ xong giữ yên 0,6 giây để nắn thành đường thẳng, tròn, tam giác…", "pen"),
                 R("Tô sáng", "marker", T("marker"), "Bút dạ quang (M)", "marker"), R("Tẩy nét", "eraser", T("eraser"), "Tẩy (X)", "eraser"),
-                R("Chọn/Sửa", "select", T("edit"), "Chọn để di chuyển, co giãn", "edit"))
+                R("Chọn/Sửa", "select", T("edit"), "Chọn để di chuyển, co giãn", "edit"), R("Ô viết", "oli", None, self.OLI_TIP, menu=self.menu_oli()))
         g = QGridLayout()
         g.setContentsMargins(4, 5, 4, 2)
         g.setSpacing(1)
@@ -859,7 +866,7 @@ class Main(CuaSo, Feat, QMainWindow):
         pages.append(p)
         # --- Dạy học
         p = RibbonPage()
-        self.b_grid = R("Lưới ô ly", "grid", self.toggle_grid, "Bật/tắt lưới ô ly", check=True)
+        self.b_grid = R("Lưới nền", "grid", self.toggle_grid, "Lưới mờ phủ lên màn hình để canh nét, không lưu vào tệp, không in ra", check=True)
         gs = QComboBox()
         for x in (12, 16, 20, 25, 40):
             gs.addItem(f"Ô {x}", x)
@@ -870,7 +877,7 @@ class Main(CuaSo, Feat, QMainWindow):
         gv.addWidget(gs)
         p.group("Trình chiếu", R("Trình chiếu", "present", self.present, "Toàn màn hình kèm thanh bút (F11)"), R("Con trỏ\nlaser", "laser", T("laser"), "Con trỏ laser (L)", "laser"),
                 R("Thanh bút", "bar", self.toggle_penbar))
-        p.group("Bảng", R("Bảng trắng", "board", self.whiteboard, "Mở bảng trắng mới"), R("Thêm trang", "plus", self.board_page, "Thêm trang trắng sau trang này"), self.b_grid, gv)
+        p.group("Bảng", R("Bảng trắng", "board", self.whiteboard, "Mở bảng trắng mới"), R("Thêm trang", "plus", self.board_page, "Thêm trang trắng sau trang này"), R("Ô viết", "oli", None, self.OLI_TIP, menu=self.menu_oli()), self.b_grid, gv)
         p.group("Dụng cụ", R("Kính lúp", "loupe", self.magnifier), R("Đọc to", "speak", self.read_aloud), R("Thước kẻ", "ruler", lambda: self.gadget("ruler")), R("Thước\nđo góc", "protractor", lambda: self.gadget("prot")),
                 R("Máy tính", "calc", lambda: self.gadget("casio")), R("Đồng hồ", "timer", lambda: dongho.bat_tat(self), "Đếm ngược theo giờ, phút, giây; đóng bảng vẫn chạy"))
         bg = QMenu(self)
@@ -993,7 +1000,7 @@ class Main(CuaSo, Feat, QMainWindow):
         menu("Trang", [("Chèn từ tệp…", lambda: self.insert(False)), ("Trang trắng…", lambda: self.insert(True)), ("Tách PDF…", self.split_pdf), ("Trích xuất…", self.extract),
                        ("Thay thế…", self.replace_pages), ("Lưới trang", self.toggle_pagegrid, "Ctrl+G"), ("Đảo ngược", self.reverse_pages), ("Khổ giấy…", self.page_size), None, ("Đánh số trang…", self.number),
                        ("Đầu & chân trang…", self.headfoot), ("Hình mờ…", self.watermark), ("Nền trang…", self.background), None, ("Xoay trang…", self.rotate), ("Xoá trang…", self.del_pages)])
-        menu("Công cụ", [("Chụp vùng", self.chup_vung, "Ctrl+Shift+X"), ("Đồng hồ đếm ngược", lambda: dongho.bat_tat(self)), None, ("Nhận dạng chữ (OCR)…", self.ocr), ("So sánh hai tệp…", self.compare), ("Đọc to", self.read_aloud), None, ("Con dấu…", self.stamp), ("Chữ kí tay…", self.signature), ("Kí số…", self.sign),
+        menu("Công cụ", [("Chụp vùng", self.chup_vung, "Ctrl+Shift+X"), ("Kẻ ô viết", lambda: self.ke_o(), "Ctrl+Shift+K"), ("Đồng hồ đếm ngược", lambda: dongho.bat_tat(self)), None, ("Nhận dạng chữ (OCR)…", self.ocr), ("So sánh hai tệp…", self.compare), ("Đọc to", self.read_aloud), None, ("Con dấu…", self.stamp), ("Chữ kí tay…", self.signature), ("Kí số…", self.sign),
                          ("Kiểm tra chữ kí số", self.verify), None, ("Đặt mật khẩu…", self.password), ("Gỡ mật khẩu", self.unpassword), ("Xoá thông tin ẩn…", self.scrub)])
         self.menu_cua_so(mb.addMenu("Cửa sổ"))
         menu("Trợ giúp", [("Cách dùng", self.help), ("Phím tắt", self.keys_help), ("Kiểm tra cập nhật…", lambda: self.updater.check()), ("Giới thiệu PDF-HT", self.about), None, ("Ủng hộ tác giả ly cà phê…", lambda: camon.mo(self))])
@@ -2199,7 +2206,7 @@ class Main(CuaSo, Feat, QMainWindow):
         rows = [("Q / W / E", "Chọn · Bàn tay · Chỉnh sửa"), ("B / M / X", "Bút · Tô sáng · Tẩy"), ("T / L", "Thêm chữ · Con trỏ laser"), ("← →", "Trang trước / sau"),
                 ("F11 hoặc ⌃⌘F", "Trình chiếu toàn màn hình"), ("⌘F / ⌥⌘F", "Tìm / Thay thế"), ("⌘O  ⌘S  ⇧⌘S  ⌘P", "Mở · Lưu · Lưu thành · In"), ("⌘Z / ⇧⌘Z", "Hoàn tác / Làm lại"),
                 ("⌘B  ⌘I  ⌘U", "Đậm · Nghiêng · Gạch chân (khi đang sửa chữ)"), ("⌘↩ / Esc", "Xong / Huỷ khi đang sửa chữ"), ("⌘+  ⌘−  ⌘0", "Phóng to · Thu nhỏ · 100%"),
-                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⇧⌘X", "Chụp vùng vào bộ nhớ tạm"), ("⇧⌘N", "Cửa sổ mới"), ("⇧⌘T / ⇧⌘G", "Tách thẻ ra cửa sổ riêng / Gộp các cửa sổ"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
+                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⇧⌘K", "Kẻ ô ly, dòng chấm để viết"), ("⇧⌘X", "Chụp vùng vào bộ nhớ tạm"), ("⇧⌘N", "Cửa sổ mới"), ("⇧⌘T / ⇧⌘G", "Tách thẻ ra cửa sổ riêng / Gộp các cửa sổ"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
         D.info(self, "Phím tắt", "<table cellpadding=7>" + "".join(f"<tr><td style='color:#7B1230; font-weight:700'>{a}</td><td>{b}</td></tr>" for a, b in rows) + "</table>", 520)
 
     def about(self):

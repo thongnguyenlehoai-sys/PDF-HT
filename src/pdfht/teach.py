@@ -552,6 +552,7 @@ class PenBar(QFrame):
                            ("eraser", "eraser", "Tẩy (X)"), ("line", "line", "Đoạn thẳng"), ("arrow", "arrow", "Mũi tên"), ("rect", "rect", "Chữ nhật"),
                            ("oval", "oval", "Tròn"), ("laser", "laser", "Con trỏ laser (L)")):
             add(ic, tip, lambda k=k: T(k), k)
+        add("oli", "Kẻ ô viết: ô ly, dòng chấm", lambda: win.chon_oli(self.btn["oli"]), "oli")
         cs = QHBoxLayout()
         cs.setSpacing(0)
         g = QGridLayout()

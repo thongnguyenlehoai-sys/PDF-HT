@@ -100,6 +100,7 @@ P = {
  "mix": '<path class="a" d="M3 6h3c5 0 5 12 10 12h4M17 15l3 3-3 3"/><path class="b" d="M3 18h3c5 0 5-12 10-12h4M17 3l3 3-3 3"/>',
  "reverse": '<rect class="a" x="4" y="4" width="10" height="7" rx="1"/><rect class="a" x="4" y="13" width="10" height="7" rx="1"/><path class="b" d="M19 5v14M16.500 7.500L19 5l2.500 2.500M16.500 16.500L19 19l2.500-2.500"/>',
  "flatten": '<path class="b" d="M12 3l9 5-9 5-9-5z"/><path class="a" d="M3 13l9 5 9-5M3 18l9 4 9-4"/>',
+ "oli": '<path class="b" d="M7.500 3v11M12 3v11M16.500 3v11M3 6.700h18M3 10.300h18"/><path class="a" d="M3 3h18v11H3z"/><path class="b" stroke-dasharray=".1 2.700" d="M3 18h18M3 21.500h18"/>',
  "pgrid": '<rect class="a" x="3" y="3" width="5" height="6"/><rect class="a" x="10" y="3" width="5" height="6"/><rect class="b" x="17" y="3" width="5" height="6"/><rect class="a" x="3" y="13" width="5" height="6"/><rect class="b" x="10" y="13" width="5" height="6"/><rect class="a" x="17" y="13" width="5" height="6"/>',
  "sign": '<circle class="a" cx="12" cy="9" r="6"/><path class="b" d="M9.500 9l2 2 3.500-4"/><path class="a" d="M9 14.500L7.500 22l4.500-2.500L16.500 22 15 14.500"/>',
  "verify": '<path class="a" d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path class="b" d="M8.500 11.500l2.500 2.500 4.500-5"/>',

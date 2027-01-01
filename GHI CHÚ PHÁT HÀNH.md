@@ -1,6 +1,6 @@
-- **Chụp vùng** làm lại: bấm nút (hoặc ⇧⌘X, Windows là Ctrl+Shift+X), màn hình mờ đi, kéo quanh chỗ cần lấy là ảnh vào bộ nhớ tạm, có thông báo kèm hình xem trước. Windows chụp được cả ngoài PDF-HT. Chụp trên trang PDF thì ảnh nét 300 điểm/inch.
-- **Ô tích, nút chọn dễ nhìn hơn:** nền trắng, dấu ✓ rõ. Sửa lỗi trên Windows ô tích chỉ hiện khối màu, ô chọn mất mũi tên.
-- **Hộp thoại In xếp lại:** các lựa chọn bày ra để tích, xem trước lớn hơn và ghi tỉ lệ in. Thêm **Thiết lập trang** (khổ giấy, hướng giấy, bốn lề).
-- **Đồng hồ đếm ngược** chọn được giờ, phút, giây; chạy thủ công hoặc tự động; đóng bảng, thu nhỏ cửa sổ vẫn chạy; thu gọn để nổi trên Word, PowerPoint; hết giờ thì đổ chuông và hiện thông báo.
+- **Ô viết:** kẻ ô ly, ô vuông, dòng chấm, dòng kẻ lên bảng trắng hoặc PDF đang mở để viết, sửa bài cho học sinh. Vào *Vẽ & Chú thích → Ô viết* (hoặc thẻ *Dạy học*, phím ⇧⌘K, Windows là Ctrl+Shift+K). Bấm một cái vào chỗ trống là tự kẻ đầy, né chữ và hình; hoặc kéo một khung theo ý mình. Kẻ xong viết được ngay.
+- **Tẩy nét bút không mất ô.** Chuột phải lên ô để đổi kiểu, cỡ ô (5 đến 30 mm), màu, kéo rộng thêm hoặc xoá. Ô lưu trong tệp PDF nên gửi đi vẫn còn.
+- **Thêm trang kẻ sẵn** ngay sau trang đang xem, dùng khi bài của học sinh hết chỗ viết.
+- Nút “Lưới ô ly” cũ đổi tên thành **Lưới nền**: lưới mờ trên màn hình để canh nét, không lưu, không in.
 
 Tải đúng tệp cho máy của mình: **Mac** `.dmg` · **Windows** `-Windows.exe` · **Android** `.apk`

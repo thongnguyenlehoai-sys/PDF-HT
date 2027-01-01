@@ -8,14 +8,14 @@ import pymupdf as fitz
 from PySide6.QtCore import Qt, QTimer, QPointF
 from PySide6.QtGui import QGuiApplication, QImage, QColor
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QMenu, QInputDialog, QLineEdit, QComboBox, QCheckBox, QApplication
-from . import ops, fonts, annots, overlay, extra, more
+from . import ops, fonts, annots, overlay, extra, more, oli
 from . import dialogs as D
 from . import dlg2 as G
 from .document import Document, IMG, open_any
 from .progress import run_task
 from .printing import PrintDialog
 
-TIPS = {"link": "Kéo một khung quanh chỗ muốn gắn liên kết.", "redact": "Kéo khung quanh phần cần che. Xong bấm “Xoá hẳn” ở thẻ Bảo vệ.", "white": "Kéo khung quanh phần muốn phủ trắng.",
+TIPS = {"oli": "Kéo một khung để kẻ, hoặc bấm một cái vào chỗ trống để tự kẻ đầy. Kẻ xong viết được ngay.", "link": "Kéo một khung quanh chỗ muốn gắn liên kết.", "redact": "Kéo khung quanh phần cần che. Xong bấm “Xoá hẳn” ở thẻ Bảo vệ.", "white": "Kéo khung quanh phần muốn phủ trắng.",
         "region": "Kéo khung quanh phần cần lấy chữ.", "area": "Kéo khung quanh vùng cần tô sáng.", "sign": "Kéo khung chỗ hiện chữ kí số.",
         "measure": "Kéo từ điểm đầu tới điểm cuối để đo. Giữ ⇧ để đo ngang hoặc dọc.", "callout": "Kéo từ chỗ cần chỉ tới chỗ đặt lời chú, rồi gõ chữ.",
         "place": "Bấm vào trang để đặt. Nhấn Esc khi xong."}
@@ -39,6 +39,140 @@ class Feat:
         v.segDone.connect(lambda t, i, s: self._seg(v, t, i, s))
         v.placed.connect(lambda i, u: self._placed(v, i, u))
         v.linkMenu.connect(lambda i, l: self._edit_link(v, i, l))
+        v.keViet.connect(lambda i, r, u: self._ke(v, i, r, u))
+        v.keMenu.connect(lambda m, i, x: self._menu_ke(v, m, i, x))
+
+    # ------------------------------------------------------------------ ô ly, dòng chấm để viết
+    OLI_TIP = "Kẻ ô ly, dòng chấm để viết lên bảng trắng hoặc PDF đang mở (⇧⌘K)"
+
+    def menu_oli(self):
+        """Menu chọn kiểu kẻ, cỡ ô, màu; dấu ✓ cập nhật mỗi lần mở."""
+        m = QMenu(self)
+        ds = []
+        for k, t in oli.KIEU.items():
+            ds.append((m.addAction(t, lambda k=k: self.ke_o(k)), 0, k))
+        m.addSeparator()
+        c = m.addMenu("Cỡ ô, khoảng cách dòng")
+        for o in oli.CO:
+            ds.append((c.addAction(f"{o} mm" if o else "Tự động theo trang", lambda o=o: self._dat_ke(1, o)), 1, o))
+        c = m.addMenu("Màu kẻ")
+        for k, (t, _) in oli.MAU.items():
+            ds.append((c.addAction(t, lambda k=k: self._dat_ke(2, k)), 2, k))
+        m.addSeparator()
+        m.addAction("Thêm trang kẻ sẵn vào sau trang này", self.trang_ke)
+        m.addAction("Xoá ô viết ở trang này", self.xoa_ke)
+
+        def moi():
+            for a, n, x in ds:
+                a.setCheckable(True)
+                a.setChecked(self.o.ke[n] == x)
+        m.aboutToShow.connect(moi)
+        return m
+
+    def chon_oli(self, b):
+        """Bật menu kẻ ô từ thanh bút nổi."""
+        m = self.menu_oli()
+        m.aboutToHide.connect(lambda: QTimer.singleShot(0, self._sync))
+        m.popup(b.mapToGlobal(b.rect().topRight()))
+
+    def _dat_ke(self, n, x):
+        self.o.ke[n] = x
+        self.o.s.setValue("oli", " ".join(map(str, self.o.ke)))
+        self.ke_o()
+
+    def ke_o(self, kieu=None):
+        if kieu:
+            self.o.ke[0] = kieu
+            self.o.s.setValue("oli", " ".join(map(str, self.o.ke)))
+        if self.need():
+            self.tool("oli")
+
+    def _ke(self, v, i, r, u):
+        """Kéo khung (r) hoặc chỉ bấm (r = None: tự kẻ đầy khoảng trống quanh chỗ bấm)."""
+        d, pg = v.doc, v.doc.d[i]
+        k, o, mau = self.o.oli(pg)
+        if r is None and v.o_viet_hit(i, u):
+            self.say("Chỗ này đã có ô viết. Chuột phải lên ô để đổi kiểu, cỡ ô, màu hoặc xoá.")
+            return
+        d.begin("Kẻ ô viết")
+        try:
+            n = oli.tao(pg, r, k, o, mau) if r is not None else oli.tu_ke(pg, fitz.Point(u) * pg.rotation_matrix, k, o, mau)
+        except Exception as ex:
+            d.abort()
+            d.pagesChanged.emit(None)
+            self.say(f"Chưa kẻ được: {ex}")
+            return
+        if not n:
+            d.cancel()
+            self.say("Chỗ này không đủ trống để tự kẻ. Thầy cô kéo một khung ở chỗ muốn viết, hoặc chọn cỡ ô nhỏ hơn.")
+            return
+        d.end([i])
+        v.set_tool("pen")                                    # kẻ xong là viết được ngay
+        self.say(f"Đã kẻ {n} dòng. Viết luôn bằng bút; tẩy nét bút không mất ô. Chuột phải lên ô để đổi hoặc xoá.")
+
+    def _menu_ke(self, v, m, i, x):
+        """Mục chuột phải trên một khung ô viết."""
+        ts = oli.doc_ts(v.doc.d, x)
+        if not ts:
+            return
+
+        def doi(**kw):
+            v.sel = []
+            v.doc.begin("Đổi ô viết")
+            pg = v.doc.d[i]
+            oli.doi(pg, pg.load_annot(x), **kw)
+            v.doc.end([i])
+
+        def muc(t, ds, cur, f):
+            c = m.addMenu(t)
+            for nhan, gt in ds:
+                a = c.addAction(nhan, lambda gt=gt: f(gt))
+                a.setCheckable(True)
+                a.setChecked(gt == cur)
+        muc("Kiểu kẻ", [(t, k) for k, t in oli.KIEU.items()], ts[0], lambda k: doi(kieu=k))
+        muc("Cỡ ô, khoảng cách dòng", [(f"{o} mm", o) for o in oli.CO if o], round(ts[1] / oli.MM), lambda o: doi(o=o * oli.MM))
+        muc("Màu kẻ", [(t, k) for k, (t, _) in oli.MAU.items()], ts[2], lambda k: doi(mau=k))
+        m.addAction("Di chuyển, kéo rộng thêm (E)", lambda: self._chon_ke(v, i, x))
+        m.addAction("Xoá ô viết này", lambda: (setattr(v, "sel", []), v._del_annot(i, x)))
+
+    def _chon_ke(self, v, i, x):
+        from .view import Sel
+        v.set_tool("edit")
+        v.sel = [Sel(i, "annot", a[2], x) for a in v.annots_of(i) if a[0] == x]
+        v.selChanged.emit()
+        v.viewport().update()
+        self.say("Kéo để di chuyển; kéo ô vuông ở mép để thêm hoặc bớt ô. Xong bấm B để viết tiếp.")
+
+    def trang_ke(self):
+        """Chèn một trang cùng khổ, kẻ kín, ngay sau trang đang xem."""
+        v = self.need()
+        if not v:
+            return
+        r, k = v.doc.d[v.cur].rect, v.cur + 1
+
+        def f(d):
+            pg = d.new_page(k if k < len(d) else -1, width=r.width, height=r.height)
+            kieu, o, mau = self.o.oli(pg)
+            oli.tu_ke(pg, (r.width / 2, r.height / 2), kieu, o, mau)
+        self._edit("Thêm trang kẻ sẵn", f)
+        v.goto(k)
+        v.set_tool("pen")
+
+    def xoa_ke(self):
+        v = self.need()
+        if not v:
+            return
+        i = v.cur
+        xs = list(v.o_viet(i))
+        if not xs:
+            self.say("Trang này chưa có ô viết.")
+            return
+        v.sel = []
+        v.doc.begin("Xoá ô viết")
+        for x in xs:
+            v.doc.d[i].delete_annot(v.doc.d[i].load_annot(x))
+        v.doc.end([i])
+        self.say("Đã xoá ô viết, nét bút vẫn còn.")
 
     def may(self, what):
         """Thẻ hiện tại nếu tệp cho phép làm việc này."""

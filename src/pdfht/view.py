@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt, QRectF, QPointF, QTimer, Signal, QEvent
 from PySide6.QtGui import (QPainter, QColor, QImage, QPen, QBrush, QPainterPath, QPolygonF, QCursor, QGuiApplication, QPixmap,
                            QRadialGradient)
 from PySide6.QtWidgets import QAbstractScrollArea, QMenu, QInputDialog, QMessageBox, QPlainTextEdit
-from . import theme, annots, icons, overlay
+from . import theme, annots, icons, overlay, oli
 from .document import Document
 from .editor import InlineEditor
 from .textmodel import Edit, Style, put_texts, Item, TextPage
@@ -86,6 +86,8 @@ class PdfView(QAbstractScrollArea):
     hitChanged = Signal()
     fileDropped = Signal(list)
     rectDone = Signal(str, int, object)      # công cụ kéo khung: (tên, trang, khung U)
+    keMenu = Signal(object, int, int)        # chuột phải trên ô ly: (menu, trang, mã)
+    keViet = Signal(int, object, object)     # kẻ ô ly: (trang, khung theo mắt nhìn hoặc None nếu chỉ bấm, điểm U)
     segDone = Signal(str, int, object)       # công cụ kéo đoạn: (tên, trang, (điểm đầu, điểm cuối))
     placed = Signal(int, object)             # công cụ đặt dấu: (trang, điểm U)
     linkMenu = Signal(int, object)
@@ -289,6 +291,11 @@ class PdfView(QAbstractScrollArea):
         r, o = self.rects[i], self._off()
         return QPointF(r.x() + q.x * self.z - o.x(), r.y() + q.y * self.z - o.y())
 
+    def _goc(self, i):
+        """Góc trên trái của trang trong khung xem."""
+        r, o = self.rects[i], self._off()
+        return (r.x() - o.x(), r.y() - o.y())
+
     def _dich(self, i, dx, dy):
         """Phép dời (dx, dy) như mắt nhìn, đổi sang toạ độ trang chưa xoay."""
         m = self.doc.d[i].derotation_matrix
@@ -459,6 +466,21 @@ class PdfView(QAbstractScrollArea):
             i = self.poly["page"]
             s = dict(kind="polyline", pts=self.poly["pts"] + [self.poly["cur"]], color=self.o.color, width=self.o.width, dash=self.o.dash)
             self._draw_spec(p, i, s)
+        if self.drag and self.drag.get("ke"):            # xem trước ô ly ngay khi kéo, nhảy từng ô
+            q = QRectF(self.drag["p0"], self.drag["p1"]).normalized()
+            if q.width() > 12 and q.height() > 12:
+                k, o, mau = self.o.oli(self.doc.d[self.drag["page"]])
+                m, n, W, H = oli.khop(k, o, q.width() / self.z, q.height() / self.z)
+                r = QRectF(q.x(), q.y(), W * self.z, H * self.z)
+                p.fillRect(r, QColor(163, 43, 78, 14))
+                oli.ve(p, r, k, o, mau, self.z)
+                t = f"{m} × {n} ô" if m else f"{n} dòng"
+                f = QRectF(r.x(), r.y() - 26, p.fontMetrics().horizontalAdvance(t) + 18, 22)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(theme.BUR))
+                p.drawRoundedRect(f, 11, 11)
+                p.setPen(QColor("#fff"))
+                p.drawText(f, Qt.AlignmentFlag.AlignCenter, t)
         if self.drag and self.drag.get("rubber"):
             p.setPen(QPen(QColor(theme.BUR), 1.2, Qt.PenStyle.DashLine))
             p.setBrush(QColor(163, 43, 78, 28))
@@ -565,10 +587,24 @@ class PdfView(QAbstractScrollArea):
     def field_hit(self, i, u):
         return next((f for f in reversed(self.fields_of(i)) if f[2].contains(fitz.Point(u))), None)
 
+    def o_viet(self, i):
+        """Mã các khung ô ly, dòng chấm trên trang (nằm dưới, không tranh bấm với nét bút)."""
+        k = ("K", i)
+        if k not in self._anc:
+            self._anc[k] = {x for x, t, _ in self.annots_of(i) if t == fitz.PDF_ANNOT_STAMP and oli.doc_ts(self.doc.d, x)}
+        return self._anc[k]
+
+    def o_viet_hit(self, i, u):
+        ke = self.o_viet(i)
+        return next((a for a in reversed(self.annots_of(i)) if a[0] in ke and a[2].contains(fitz.Point(u))), None)
+
     def annot_hit(self, i, u, tol=None):
         pg = self.doc.d[i]
         tol = tol or 5 / self.z
+        ke = self.o_viet(i)
         for xref, t, r in reversed(self.annots_of(i)):
+            if xref in ke:
+                continue
             if (r + (-tol, -tol, tol, tol)).contains(fitz.Point(u)):
                 a = pg.load_annot(xref)
                 if a and annots.hit(a, u, tol):
@@ -615,7 +651,10 @@ class PdfView(QAbstractScrollArea):
                 continue
             if best is None or a < best[0]:
                 best = (a, Sel(i, "obj", o.bbox, o))
-        return best[1] if best else None
+        if best:
+            return best[1]
+        k = self.o_viet_hit(i, u)
+        return Sel(i, "annot", k[2], k[0]) if k else None
 
     def _sel_rect(self):
         r = fitz.Rect(self.sel[0].rect)
@@ -716,6 +755,8 @@ class PdfView(QAbstractScrollArea):
             self.start_text(i, u)
         elif t == "note":
             self._add_note(i, u)
+        elif t == "oli":
+            self.drag = dict(ke=True, p0=pos, p1=pos, page=i)
         elif t in RECT or t.startswith("field:"):
             self.drag = dict(rubber=True, p0=pos, p1=pos, page=i, rect=t)
         elif t in SEG:
@@ -786,7 +827,7 @@ class PdfView(QAbstractScrollArea):
             self.viewport().update()
             return
         if d:
-            if d.get("rubber") or d.get("seg"):
+            if d.get("rubber") or d.get("seg") or d.get("ke"):
                 d["p1"] = pos
                 if d.get("seg") and e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
                     q = pos - d["p0"]
@@ -854,6 +895,11 @@ class PdfView(QAbstractScrollArea):
             return
         if "pan" in d:
             self.viewport().setCursor(Qt.CursorShape.OpenHandCursor if self.tool == "hand" else Qt.CursorShape.ArrowCursor)
+        elif d.get("ke"):
+            i, q = d["page"], QRectF(d["p0"], d["p1"]).normalized()
+            keo = q.width() > 12 and q.height() > 12
+            r = fitz.Rect(*((c - o) / self.z for c, o in zip((q.left(), q.top(), q.right(), q.bottom()), self._goc(i) * 2))) if keo else None
+            QTimer.singleShot(0, lambda: self.keViet.emit(i, r, self.to_U(i, d["p0"])))
         elif d.get("rubber"):
             i = d["page"]
             a, b = self.to_U(i, d["p0"]), self.to_U(i, d["p1"])
@@ -1003,13 +1049,19 @@ class PdfView(QAbstractScrollArea):
                 xs = [x.ref for x in self.sel if x.kind == "annot" and x.page == i]
                 self._style_menu(m, i, xs if h[0] in xs else [h[0]])
                 m.addSeparator()
-            if o:
+            if o and o.kind == "annot" and o.ref in self.o_viet(i):
+                self.keMenu.emit(m, i, o.ref)
+                m.addSeparator()
+                m.addAction("Nhân bản", self.duplicate)
+            elif o:
                 m.addAction("Nhân bản", self.duplicate)
                 m.addAction("Xoá", self.delete_sel)
             elif h:
                 m.addAction("Xoá chú thích", lambda: self._del_annot(i, h[0]))
                 if h[1] == fitz.PDF_ANNOT_TEXT:
                     m.addAction("Sửa ghi chú…", lambda: self._edit_note(i, h[0]))
+            elif self.o_viet_hit(i, u):
+                self.keMenu.emit(m, i, self.o_viet_hit(i, u)[0])
             elif self._link(i, u):
                 m.addAction("Sửa liên kết…", lambda: self.linkMenu.emit(i, self._link(i, u)))
                 m.addAction("Xoá liên kết", lambda: self.del_link(i, u))
@@ -1757,14 +1809,22 @@ class PdfView(QAbstractScrollArea):
 
     def clear_annots(self, pages):
         todo = [i for i in pages if self.doc.d[i].first_annot]
+        giu = {i: self.o_viet(i) for i in todo}
+        if any(len(self.annots_of(i)) > len(giu[i]) for i in todo):      # còn nét bút thì chỉ xoá nét, để lại ô ly viết tiếp
+            todo = [i for i in todo if len(self.annots_of(i)) > len(giu[i])]
+            if any(giu[i] for i in todo):
+                self.message.emit("Đã xoá nét vẽ, giữ lại ô viết. Bấm xoá lần nữa để bỏ luôn ô viết.")
+        else:
+            giu = {}
         if not todo:
             self.message.emit("Không có nét vẽ hay chú thích nào.")
             return
         self.doc.begin("Xoá chú thích")
         for i in todo:
             pg = self.doc.d[i]
-            for a in list(pg.annots()):
-                pg.delete_annot(a)
+            for x in [a.xref for a in pg.annots()]:
+                if x not in giu.get(i, ()):
+                    pg.delete_annot(pg.load_annot(x))
         self.doc.end(todo)
 
     def _add_note(self, i, u):

@@ -108,10 +108,22 @@ def run(path):
         assert abs(im.width() - 200 * k) < 2 and abs(im.height() - 100 * k) < 2, (im.width(), im.height(), k)
         assert chup.Bao.hien is not None and chup.Bao.hien.isVisible(), "không có thông báo"
 
+    def o_viet():
+        from . import oli
+        z = fitz.open()
+        p = z.new_page()
+        p.insert_text((60, 100), "Bai 1")
+        for k in oli.KIEU:
+            assert oli.tu_ke(p, (300, 400), k, 10 * oli.MM, "xanh") > 15, k
+            a = next(p.annots())
+            assert oli.doc_ts(z, a.xref)[0] == k
+            assert len(set(p.get_pixmap(annots=True).samples)) > 5, "không thấy nét"
+            p.delete_annot(a)
+
     from . import nen
     for n, g in (("OCR", ocr), ("Excel", lambda: drain(extra.to_excel(s, f("a.xlsx")))), ("PowerPoint", lambda: drain(extra.to_pptx(s, f("a.pptx")))), ("Trang web", lambda: drain(extra.to_html(s, f("a.html"), "a"))),
                  ("So sánh", lambda: drain(extra.compare(s, s, "a", "b"))), ("Kí số", sign), ("Giấy mẫu", lambda: more.paper("quiz", 595, 842, 1, 40)), ("Ghi chữ", lambda: overlay.text_src("Tiếng Việt")), ("Dấu", lambda: overlay.stamp_src("ĐÃ DUYỆT")),
-                 ("Sang Word", word), ("Font máy", fonts_ok), ("Giao diện", giao_dien)) + ((("Chụp màn hình", chup_man_hinh),) if nen.WIN else ()):
+                 ("Sang Word", word), ("Font máy", fonts_ok), ("Giao diện", giao_dien), ("Ô viết", o_viet)) + ((("Chụp màn hình", chup_man_hinh),) if nen.WIN else ()):
         try:
             g()
             print("✓", n, file=out, flush=True)

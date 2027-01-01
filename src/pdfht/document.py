@@ -20,7 +20,7 @@ class Locked(Exception):
 
 PERM = {"edit": (fitz.PDF_PERM_MODIFY, "sửa nội dung"), "copy": (fitz.PDF_PERM_COPY, "sao chép, chuyển đổi"), "print": (fitz.PDF_PERM_PRINT, "in")}
 # thao tác viết bảng khi dạy vẫn dùng được trên tệp khoá quyền (chỉ trên màn hình, không lưu đè)
-FREE = {"Vẽ", "Tô sáng", "Ghi chú", "Tẩy", "Xoá chú thích", "Con dấu"}
+FREE = {"Vẽ", "Tô sáng", "Ghi chú", "Tẩy", "Xoá chú thích", "Con dấu", "Kẻ ô viết", "Đổi ô viết", "Xoá ô viết"}
 
 
 def open_any(path, password=None):
