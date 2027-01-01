@@ -11,7 +11,9 @@
 | Tìm / Thay cả tệp | **⌘F** / **⌥⌘F** |
 | Ghép, tách, cắt lề, đánh số | Thẻ **Công cụ trang** |
 | Word, Excel, PowerPoint → PDF; PDF → Word | Thẻ **Chuyển đổi** |
-| In nhiều trang/tờ, sách gấp, hai mặt | **⌘P** |
+| In nhiều trang/tờ, sách gấp, hai mặt | **⌘P**; khổ giấy và lề ở nút *Thiết lập trang…* |
+| Chụp một vùng rồi dán sang Word, Zalo | **⇧⌘X** hoặc *Trang chủ → Chụp vùng*, kéo quanh chỗ cần lấy, sang kia bấm **⌘V** |
+| Đồng hồ đếm ngược giờ, phút, giây | *Dạy học → Đồng hồ*; đóng bảng hay thu nhỏ cửa sổ vẫn chạy |
 | Con dấu, chữ kí tay, lời chú, đo độ dài | Thẻ **Vẽ & Chú thích** |
 | Hình mờ, đầu/chân trang, đổi khổ giấy, lưới trang | Thẻ **Công cụ trang** |
 | Điền mẫu, tạo phiếu cho học sinh điền, gộp phiếu ra Excel | Thẻ **Biểu mẫu** |

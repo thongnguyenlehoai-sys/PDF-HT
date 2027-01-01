@@ -1,7 +1,7 @@
 """Màu sắc, nút bấm nổi, thanh tiến độ — phong cách PDF-HT (đỏ burgundy)."""
 import math
-from PySide6.QtCore import Qt, QRectF, QPointF, QSize, QVariantAnimation, QEasingCurve, QTimer, Property, Signal
-from PySide6.QtGui import QPainter, QColor, QLinearGradient, QRadialGradient, QPen, QFont, QPainterPath, QPalette, QBrush
+from PySide6.QtCore import Qt, QDir, QRectF, QPointF, QSize, QVariantAnimation, QEasingCurve, QTimer, Property, Signal
+from PySide6.QtGui import QPainter, QColor, QLinearGradient, QRadialGradient, QPen, QFont, QPainterPath, QPalette, QBrush, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QWidget, QGraphicsDropShadowEffect, QSizePolicy, QToolTip
 from . import icons
 
@@ -33,10 +33,12 @@ QHeaderView::section {{ background:#F8E9EC; border:0; padding:6px; font-weight:6
 QGroupBox {{ border:1px solid {LINE}; border-radius:14px; margin-top:19px; padding:6px 10px 6px 10px; background:#fff; }}
 QGroupBox::title {{ subcontrol-origin:margin; left:8px; padding:0 6px; color:{BUR}; font-weight:600; background:transparent; }}
 QCheckBox, QRadioButton {{ spacing:8px; background:transparent; }}
-QCheckBox::indicator {{ width:17px; height:17px; border-radius:6px; border:1.6px solid {ROSE}; background:#fff; }}
-QCheckBox::indicator:checked {{ background:{BUR}; border-color:{BUR}; image:url(@check); }}
-QRadioButton::indicator {{ width:16px; height:16px; border-radius:9px; border:1.6px solid {ROSE}; background:#fff; }}
-QRadioButton::indicator:checked {{ border:5px solid {BUR}; width:9px; height:9px; }}
+QCheckBox::indicator, QRadioButton::indicator {{ width:20px; height:20px; border:0; background:transparent; }}
+QCheckBox:disabled, QRadioButton:disabled {{ color:#B5949C; }}
+QCheckBox::indicator {{ image:url(@tich0); }} QCheckBox::indicator:hover {{ image:url(@tich0h); }} QCheckBox::indicator:disabled {{ image:url(@tich0m); }}
+QCheckBox::indicator:checked {{ image:url(@tich1); }} QCheckBox::indicator:checked:hover {{ image:url(@tich1h); }} QCheckBox::indicator:checked:disabled {{ image:url(@tich1m); }}
+QRadioButton::indicator {{ image:url(@tron0); }} QRadioButton::indicator:hover {{ image:url(@tron0h); }} QRadioButton::indicator:disabled {{ image:url(@tron0m); }}
+QRadioButton::indicator:checked {{ image:url(@tron1); }} QRadioButton::indicator:checked:hover {{ image:url(@tron1h); }} QRadioButton::indicator:checked:disabled {{ image:url(@tron1m); }}
 QScrollBar:vertical {{ background:transparent; width:12px; margin:2px; }}
 QScrollBar::handle:vertical {{ background:#D3A9B4; border-radius:4px; min-height:36px; }} QScrollBar::handle:vertical:hover {{ background:{BUR_L}; }}
 QScrollBar:horizontal {{ background:transparent; height:12px; margin:2px; }}
@@ -52,6 +54,29 @@ QSplitter::handle {{ background:{LINE}; }}
 QTabBar {{ background:transparent; }}
 QScrollArea {{ background:transparent; border:0; }}
 """
+
+
+def o_chon(tron, on, t):
+    """Ô tích (✓) hoặc nút tròn (•) nền trắng. t: '' thường, 'h' đang rê chuột, 'm' mờ vì không dùng được."""
+    px = QPixmap(80, 80)
+    px.fill(Qt.GlobalColor.transparent)
+    p = QPainter(px)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.scale(4, 4)
+    c = QColor("#D3B3BC" if t == "m" else BUR if on else BUR_L)
+    p.setPen(QPen(c, 1.7))
+    p.setBrush(QColor("#FAF4F5" if t == "m" else "#FBE9ED" if t == "h" else "#fff"))
+    r = QRectF(1.5, 1.5, 17, 17)
+    p.drawEllipse(r) if tron else p.drawRoundedRect(r, 4.5, 4.5)
+    if on and tron:
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(c)
+        p.drawEllipse(QPointF(10, 10), 4.6, 4.6)
+    elif on:
+        p.setPen(QPen(c, 2.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.drawPolyline([QPointF(5.4, 10.4), QPointF(8.7, 13.7), QPointF(14.8, 6.4)])
+    p.end()
+    return px
 
 
 def apply(app):
@@ -72,10 +97,16 @@ def apply(app):
         pass
     q = QSS
     d = tempfile.mkdtemp(prefix="pdfht_")
-    for n, ic, c in (("up", "up", BUR), ("down", "down", BUR), ("check", "check", "#ffffff")):
-        f = os.path.join(d, n + ".png")
-        icons.pixmap(ic, 24, c, c, 1.0, 3.2).save(f)
-        q = q.replace(f"url(@{n})", f"url({f})")
+    # Gọi ảnh qua tiền tố "pdfht:" chứ không ghi đường dẫn thật: dấu \\ của Windows trong QSS là kí tự thoát, ảnh sẽ không hiện
+    QDir.setSearchPaths("pdfht", [d])
+    anh = {n: icons.pixmap(n, 48, BUR, BUR, 1.0, 3.2) for n in ("up", "down")}
+    for n in ("tich", "tron"):
+        for on in (0, 1):
+            for t in ("", "h", "m"):
+                anh[f"{n}{on}{t}"] = o_chon(n == "tron", on, t)
+    for n, px in anh.items():
+        px.save(os.path.join(d, n + ".png"))
+        q = q.replace(f"url(@{n})", f"url(pdfht:{n}.png)")
     app.setStyleSheet(q)
 
 

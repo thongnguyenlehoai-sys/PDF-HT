@@ -39,12 +39,12 @@ from pdfht.view import PdfView, THEMES, PX
 from pdfht.panels import Side, FindBar, Welcome
 from pdfht import dialogs as D
 from pdfht.printing import PrintDialog
-from pdfht.teach import Casio, Ruler, Protractor, Timer, PenBar
+from pdfht.teach import Casio, Ruler, Protractor, PenBar
 from pdfht.feat import Feat, TIPS
 from pdfht.gadgets import PageGrid, LockBar
 from pdfht import cuaso
 from pdfht.cuaso import CuaSo
-from pdfht import more, vi, camon
+from pdfht import more, vi, camon, chup, dongho
 
 
 class Opts:
@@ -533,7 +533,7 @@ class Main(CuaSo, Feat, QMainWindow):
         self.side.shown.connect(lambda k: k == 3 and self._notes())
         self.side.goNote.connect(self._go_note)
         self.side.delNote.connect(lambda i, x: self.view() and self.view()._del_annot(i, x))
-        self.casio = self.ruler = self.prot = self.timer = self.penbar = None
+        self.casio = self.ruler = self.prot = self.penbar = None
         self.side.goHit.connect(lambda k: self.view() and self.view().show_hit(k))
         self.side.goPage.connect(lambda i: self.view() and self.view().goto(i))
         th = self.side.thumbs
@@ -581,6 +581,10 @@ class Main(CuaSo, Feat, QMainWindow):
         self.msg.setStyleSheet(f"color:{theme.MUTED}; font-size:12px;")
         self.msg.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)      # câu báo dài không được đẩy rộng cửa sổ
         h.addWidget(self.msg, 1)
+        self.b_dh = PopButton("", "timer", "icon", "Đồng hồ đang đếm. Bấm để mở lại.", lambda: dongho.vao(self), size=16)
+        self.b_dh.hide()
+        h.addWidget(self.b_dh)
+        dongho.DongHo.chung().doi.connect(self._dong_ho)
         self.mini = ProgressBar(height=10, text=False)
         self.mini.setFixedWidth(130)
         self.mini.hide()
@@ -681,7 +685,7 @@ class Main(CuaSo, Feat, QMainWindow):
                 )
         p.group("Công cụ", R("Chọn", "select", T("select"), "Chọn, bôi đen chữ (Q)", "select"), R("Bàn tay", "hand", T("hand"), "Kéo trang (W)", "hand"),
                 R("Chỉnh sửa", "edit", T("edit"), "Sửa nội dung (E)", "edit"),
-                R("Chụp vùng", "camera", T("snap"), "Kéo khung để chụp, rồi ⌘V dán sang Word, Zalo", "snap"))
+                R("Chụp vùng", "camera", self.chup_vung, "Kéo chọn một vùng, ảnh vào thẳng bộ nhớ tạm để ⌘V dán sang Word, Zalo (⇧⌘X)"))
         p.group("Xem", M(("Phóng to", "zoomin", lambda: self.zoom(1.15)), ("Thu nhỏ", "zoomout", lambda: self.zoom(1 / 1.15))),
                 M(("Vừa rộng", "fitw", V(lambda v: v.set_fit("width"))), ("Vừa trang", "fitp", V(lambda v: v.set_fit("page")))),
                 R("Hai trang", "two", V(lambda v: v.set_two(not v.two))), R("Toàn\nmàn hình", "full", self.present, "Toàn màn hình (F11)"),
@@ -850,7 +854,7 @@ class Main(CuaSo, Feat, QMainWindow):
                 R("Đọc to", "speak", self.read_aloud, "Đọc bằng giọng Việt"), M(("Xem dạng chữ", "textview", self.text_view), ("Đếm từ", "count", self.count_words)))
         p.group("Nhiều tệp", R("So sánh", "compare", self.compare, "Tìm chỗ khác nhau giữa hai tệp"), R("Hàng loạt", "batch", self.batch, "Làm một việc cho nhiều tệp"), R("In nhiều\ntệp", "crossprint", self.print_many))
         p.group("Xem", R("Kính lúp", "loupe", self.magnifier), R("Tự cuộn", "scroll", None, "Trang tự chạy xuống", menu=self.menu_of(("Chậm", lambda: self.autoscroll(1)), ("Vừa", lambda: self.autoscroll(2)), ("Nhanh", lambda: self.autoscroll(4)), None, ("Dừng", lambda: self.autoscroll(0)))),
-                R("Chụp vùng", "camera", T("snap"), "Kéo khung để chụp vào bộ nhớ tạm", "snap"))
+                R("Chụp vùng", "camera", self.chup_vung, "Kéo chọn một vùng, ảnh vào thẳng bộ nhớ tạm để ⌘V dán sang Word, Zalo (⇧⌘X)"))
         p.group("Tệp", R("Thuộc tính", "info", self.props, "Tiêu đề, tác giả, khổ giấy…"), R("Đính kèm", "attach", self.attach, "Tệp đính kèm trong PDF"), R("Khôi phục", "revert", self.revert, "Lấy lại bản đã lưu"), R("Nén tệp", "compress", self.compress))
         pages.append(p)
         # --- Dạy học
@@ -868,7 +872,7 @@ class Main(CuaSo, Feat, QMainWindow):
                 R("Thanh bút", "bar", self.toggle_penbar))
         p.group("Bảng", R("Bảng trắng", "board", self.whiteboard, "Mở bảng trắng mới"), R("Thêm trang", "plus", self.board_page, "Thêm trang trắng sau trang này"), self.b_grid, gv)
         p.group("Dụng cụ", R("Kính lúp", "loupe", self.magnifier), R("Đọc to", "speak", self.read_aloud), R("Thước kẻ", "ruler", lambda: self.gadget("ruler")), R("Thước\nđo góc", "protractor", lambda: self.gadget("prot")),
-                R("Máy tính", "calc", lambda: self.gadget("casio")), R("Đồng hồ", "timer", lambda: self.gadget("timer")))
+                R("Máy tính", "calc", lambda: self.gadget("casio")), R("Đồng hồ", "timer", lambda: dongho.bat_tat(self), "Đếm ngược theo giờ, phút, giây; đóng bảng vẫn chạy"))
         bg = QMenu(self)
         for t in THEMES:
             bg.addAction(t, lambda t=t: self.thb.setCurrentText(t))
@@ -989,7 +993,7 @@ class Main(CuaSo, Feat, QMainWindow):
         menu("Trang", [("Chèn từ tệp…", lambda: self.insert(False)), ("Trang trắng…", lambda: self.insert(True)), ("Tách PDF…", self.split_pdf), ("Trích xuất…", self.extract),
                        ("Thay thế…", self.replace_pages), ("Lưới trang", self.toggle_pagegrid, "Ctrl+G"), ("Đảo ngược", self.reverse_pages), ("Khổ giấy…", self.page_size), None, ("Đánh số trang…", self.number),
                        ("Đầu & chân trang…", self.headfoot), ("Hình mờ…", self.watermark), ("Nền trang…", self.background), None, ("Xoay trang…", self.rotate), ("Xoá trang…", self.del_pages)])
-        menu("Công cụ", [("Nhận dạng chữ (OCR)…", self.ocr), ("So sánh hai tệp…", self.compare), ("Đọc to", self.read_aloud), None, ("Con dấu…", self.stamp), ("Chữ kí tay…", self.signature), ("Kí số…", self.sign),
+        menu("Công cụ", [("Chụp vùng", self.chup_vung, "Ctrl+Shift+X"), ("Đồng hồ đếm ngược", lambda: dongho.bat_tat(self)), None, ("Nhận dạng chữ (OCR)…", self.ocr), ("So sánh hai tệp…", self.compare), ("Đọc to", self.read_aloud), None, ("Con dấu…", self.stamp), ("Chữ kí tay…", self.signature), ("Kí số…", self.sign),
                          ("Kiểm tra chữ kí số", self.verify), None, ("Đặt mật khẩu…", self.password), ("Gỡ mật khẩu", self.unpassword), ("Xoá thông tin ẩn…", self.scrub)])
         self.menu_cua_so(mb.addMenu("Cửa sổ"))
         menu("Trợ giúp", [("Cách dùng", self.help), ("Phím tắt", self.keys_help), ("Kiểm tra cập nhật…", lambda: self.updater.check()), ("Giới thiệu PDF-HT", self.about), None, ("Ủng hộ tác giả ly cà phê…", lambda: camon.mo(self))])
@@ -1469,11 +1473,19 @@ class Main(CuaSo, Feat, QMainWindow):
         self._tab(self.tabs.currentIndex())
 
     def closeEvent(self, e):
+        d = dongho.DongHo.chung()
+        if d.run and len(cuaso.MO) <= 1 and QMessageBox.question(
+                self, "PDF-HT", f"Đồng hồ còn đếm {dongho.doc_gio(d.left)}. Đóng PDF-HT thì đồng hồ dừng theo.\n\nVẫn đóng?") != QMessageBox.StandardButton.Yes:
+            e.ignore()
+            return
         while self.views:
             if not self.close_tab(len(self.views) - 1):
                 e.ignore()
                 return
         self.o.s.setValue("geo", self.saveGeometry())
+        dongho.roi(self)
+        if len(cuaso.MO) <= 1 and dongho.bang() is not None:
+            dongho.bang().hide()
         e.accept()
         self._ra()
 
@@ -1494,6 +1506,25 @@ class Main(CuaSo, Feat, QMainWindow):
             QTimer.singleShot(0, self.pgrid.place)
         if hasattr(self, "find") and self.find.isVisible():
             QTimer.singleShot(0, self.find.place)
+
+    @property
+    def timer(self):
+        b = dongho.bang()
+        return b if b is not None and b.parentWidget() is self.stack else None
+
+    def _dong_ho(self):
+        """Nhãn giờ còn lại ở thanh dưới, hiện khi đồng hồ đang đếm mà bảng đã đóng."""
+        d, b = dongho.DongHo.chung(), dongho.bang()
+        on = d.do_dang and not (b is not None and b.isVisible())
+        if on and self.b_dh.text() != dongho.doc_gio(d.left):
+            self.b_dh.setText(dongho.doc_gio(d.left))
+            self.b_dh.updateGeometry()
+            self.b_dh.update()
+        if self.b_dh.isHidden() == on:
+            self.b_dh.setVisible(on)
+
+    def chup_vung(self):
+        chup.chup(self)
 
     def undo(self):
         v = self.need()
@@ -2087,19 +2118,21 @@ class Main(CuaSo, Feat, QMainWindow):
         self._repaint()
 
     def gadget(self, n):
+        if n == "timer":
+            return dongho.bat_tat(self)
         v = self.need()
         if not v:
             return
         w = getattr(self, n)
         if w is None:
-            w = {"casio": lambda: Casio(self.stack), "timer": lambda: Timer(self.stack), "ruler": lambda: Ruler(v), "prot": lambda: Protractor(v)}[n]()
+            w = {"casio": lambda: Casio(self.stack), "ruler": lambda: Ruler(v), "prot": lambda: Protractor(v)}[n]()
             setattr(self, n, w)
             w.hide()
         w.setVisible(w.isHidden())
         if w.isVisible():
-            if n in ("casio", "timer"):
+            if n == "casio":
                 w.adjustSize()
-                w.move(self.stack.width() - w.width() - 30 if n == "casio" else 80, 24)
+                w.move(self.stack.width() - w.width() - 30, 24)
             else:
                 self.say("Kéo để di chuyển, kéo chấm vàng để xoay, nháy đúp để cất.")
             w.raise_()
@@ -2166,7 +2199,7 @@ class Main(CuaSo, Feat, QMainWindow):
         rows = [("Q / W / E", "Chọn · Bàn tay · Chỉnh sửa"), ("B / M / X", "Bút · Tô sáng · Tẩy"), ("T / L", "Thêm chữ · Con trỏ laser"), ("← →", "Trang trước / sau"),
                 ("F11 hoặc ⌃⌘F", "Trình chiếu toàn màn hình"), ("⌘F / ⌥⌘F", "Tìm / Thay thế"), ("⌘O  ⌘S  ⇧⌘S  ⌘P", "Mở · Lưu · Lưu thành · In"), ("⌘Z / ⇧⌘Z", "Hoàn tác / Làm lại"),
                 ("⌘B  ⌘I  ⌘U", "Đậm · Nghiêng · Gạch chân (khi đang sửa chữ)"), ("⌘↩ / Esc", "Xong / Huỷ khi đang sửa chữ"), ("⌘+  ⌘−  ⌘0", "Phóng to · Thu nhỏ · 100%"),
-                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⇧⌘N", "Cửa sổ mới"), ("⇧⌘T / ⇧⌘G", "Tách thẻ ra cửa sổ riêng / Gộp các cửa sổ"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
+                ("⌘1 / ⌘2", "Vừa rộng / Vừa trang"), ("F4 hoặc ⌥⌘L", "Ẩn / hiện khung bên trái"), ("⌥⌘R / ⌘R", "Thu gọn thanh công cụ / Chế độ đọc"), ("⌘G", "Lưới trang"), ("⇧⌘X", "Chụp vùng vào bộ nhớ tạm"), ("⇧⌘N", "Cửa sổ mới"), ("⇧⌘T / ⇧⌘G", "Tách thẻ ra cửa sổ riêng / Gộp các cửa sổ"), ("⌘D", "Nhân bản đối tượng"), ("Mũi tên (khi chọn)", "Nhích 0,5 pt; giữ ⇧ nhích 5 pt"), ("Chụm 2 ngón", "Phóng to / thu nhỏ")]
         D.info(self, "Phím tắt", "<table cellpadding=7>" + "".join(f"<tr><td style='color:#7B1230; font-weight:700'>{a}</td><td>{b}</td></tr>" for a, b in rows) + "</table>", 520)
 
     def about(self):

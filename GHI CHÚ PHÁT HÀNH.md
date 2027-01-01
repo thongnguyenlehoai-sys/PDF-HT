@@ -1,6 +1,6 @@
-- **Lời cảm ơn thầy cô dùng bản miễn phí**, kèm mã QR ủng hộ tác giả một ly cà phê. Không bắt buộc, mọi tính năng vẫn dùng được như thường. Xem lại ở **Trợ giúp → Ủng hộ ly cà phê**; lời nhắc tự hiện nhiều nhất 30 ngày một lần và tắt được.
-- Có từ bản 1.6.1: chữ, công thức, ảnh thêm vào trang scan bị xoay luôn đứng thẳng.
-
-**Mới: PDF-HT cho điện thoại, máy tính bảng Android** (Android 8 trở lên): xem PDF, viết, tô sáng, gõ chữ, kí tên, lưu và chia sẻ. Tải tệp `PDF-HT-Android-….apk`, bấm mở rồi cho phép “cài ứng dụng từ nguồn này”. App không xin quyền Internet, tệp chỉ rời máy khi mình bấm Chia sẻ.
+- **Chụp vùng** làm lại: bấm nút (hoặc ⇧⌘X, Windows là Ctrl+Shift+X), màn hình mờ đi, kéo quanh chỗ cần lấy là ảnh vào bộ nhớ tạm, có thông báo kèm hình xem trước. Windows chụp được cả ngoài PDF-HT. Chụp trên trang PDF thì ảnh nét 300 điểm/inch.
+- **Ô tích, nút chọn dễ nhìn hơn:** nền trắng, dấu ✓ rõ. Sửa lỗi trên Windows ô tích chỉ hiện khối màu, ô chọn mất mũi tên.
+- **Hộp thoại In xếp lại:** các lựa chọn bày ra để tích, xem trước lớn hơn và ghi tỉ lệ in. Thêm **Thiết lập trang** (khổ giấy, hướng giấy, bốn lề).
+- **Đồng hồ đếm ngược** chọn được giờ, phút, giây; chạy thủ công hoặc tự động; đóng bảng, thu nhỏ cửa sổ vẫn chạy; thu gọn để nổi trên Word, PowerPoint; hết giờ thì đổ chuông và hiện thông báo.
 
 Tải đúng tệp cho máy của mình: **Mac** `.dmg` · **Windows** `-Windows.exe` · **Android** `.apk`

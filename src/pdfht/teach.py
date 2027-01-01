@@ -1,4 +1,4 @@
-"""Đồ dùng dạy học: máy tính Casio, thước kẻ, thước đo góc, đồng hồ đếm ngược, thanh bút nổi."""
+"""Đồ dùng dạy học: máy tính Casio, thước kẻ, thước đo góc, thanh bút nổi."""
 import ast
 import cmath
 import math
@@ -526,68 +526,6 @@ class Protractor(_Tool):
         p.setBrush(QColor(theme.BUR))
         p.drawEllipse(QPointF(0, 0), 3, 3)
         p.drawText(QRectF(-100, 8, 200, 18), Qt.AlignmentFlag.AlignCenter, f"PDF-HT  •  xoay {abs(-self.ang % 360):.4g}°")
-
-
-# ------------------------------------------------------------------ đồng hồ
-class Timer(Floating):
-    def __init__(self, parent):
-        super().__init__(parent, "Đồng hồ làm bài")
-        self.left, self.total, self.run = 15 * 60, 15 * 60, False
-        self.lab = QLabel()
-        self.lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.v.addWidget(self.lab)
-        self.bar = theme.ProgressBar(height=12, text=False)
-        self.v.addWidget(self.bar)
-        h = QHBoxLayout()
-        self.sp = QSpinBox()
-        self.sp.setRange(1, 240)
-        self.sp.setValue(15)
-        self.sp.setSuffix(" phút")
-        self.sp.valueChanged.connect(self.reset)
-        h.addWidget(self.sp)
-        for m in (5, 15, 45, 90):
-            h.addWidget(PopButton(f"{m}'", None, "icon", on=lambda m=m: self.sp.setValue(m)))
-        self.v.addLayout(h)
-        h = QHBoxLayout()
-        self.b = PopButton("Bắt đầu", "present", "primary", on=self.toggle)
-        h.addWidget(self.b)
-        h.addWidget(PopButton("Đặt lại", "undo", "soft", on=self.reset))
-        self.v.addLayout(h)
-        self.t = QTimer(self)
-        self.t.timeout.connect(self.tick)
-        self.reset()
-        self.adjustSize()
-
-    def reset(self, *_):
-        self.total = self.left = self.sp.value() * 60
-        self.run = False
-        self.t.stop()
-        self.upd()
-
-    def toggle(self):
-        if self.left <= 0:
-            self.reset()
-        self.run = not self.run
-        self.end = time.time() + self.left
-        self.t.start(200) if self.run else self.t.stop()
-        self.upd()
-
-    def tick(self):
-        self.left = max(0, self.end - time.time())
-        if self.left <= 0:
-            self.run = False
-            self.t.stop()
-            QApplication.beep()
-        self.upd()
-
-    def upd(self):
-        s = math.ceil(self.left)
-        c = theme.BUR if s > 60 else "#E11D48"
-        self.lab.setText(f"<span style='font-size:52px; font-weight:800; color:{c}'>{s // 60:02d}:{s % 60:02d}</span>" if s else
-                         "<span style='font-size:34px; font-weight:800; color:#E11D48'>Hết giờ!</span>")
-        self.bar.set(1 - self.left / max(1, self.total))
-        self.b.setText("Tạm dừng" if self.run else ("Tiếp tục" if 0 < self.left < self.total else "Bắt đầu"))
-        self.b.update()
 
 
 # ------------------------------------------------------------------ thanh bút nổi

@@ -49,9 +49,69 @@ def run(path):
 
     def wm():
         drain(overlay.watermark(d, [0], dict(text="THỬ", size=64, opacity=.2, angle=45, color=(.5, 0, 0), tile=False, under=False)))
+
+    def giao_dien():
+        """Ô tích phải thấy dấu ✓, nút tròn phải thấy chấm (từng mất trên Windows); hộp thoại in và đồng hồ dựng được."""
+        from PySide6.QtWidgets import QApplication, QCheckBox, QRadioButton, QComboBox
+        from . import theme
+        app = QApplication.instance() or QApplication(["PDF-HT"])
+        theme.apply(app)
+
+        def dam(w):
+            w.resize(w.sizeHint())
+            im = w.grab().toImage()
+            return sum(im.pixelColor(x, y).lightness() < 110 for x in range(min(im.width(), im.height() * 2)) for y in range(im.height()))
+        for K in (QCheckBox, QRadioButton):
+            a, b = K(), K()
+            b.setChecked(True)
+            a, b = dam(a), dam(b)
+            assert b > a + 15, (K.__name__, a, b)
+        c = QComboBox()
+        c.resize(120, 34)
+        im = c.grab().toImage()
+        k = im.width() / 120
+        assert any(im.pixelColor(x, y).lightness() < 110 for x in range(int(95 * k), int(114 * k)) for y in range(int(8 * k), int(26 * k))), "mất mũi tên"
+        from .document import Document
+        from .printing import PrintDialog
+        p = PrintDialog(None, Document(fitz.open("pdf", s), None, "thu.pdf"), 0)
+        p._preview()
+        assert p.simple(p.opts()) and "%" in p.info.text()
+        from . import dongho
+        h = dongho.DongHo()
+        h.dat(3723)
+        h.bat()
+        h.dung()
+        assert dongho.doc_gio(h.left) == "1:02:03"
+
+    def chup_man_hinh():
+        """Chụp vùng trên Windows: phủ cả màn hình, kéo một khung, ảnh phải vào bộ nhớ tạm đúng cỡ."""
+        from PySide6.QtCore import QPointF, QEvent, Qt
+        from PySide6.QtGui import QMouseEvent, QGuiApplication
+        from PySide6.QtWidgets import QApplication, QMainWindow
+        from . import chup
+
+        class Gia(QMainWindow):
+            view = lambda self: None
+            say = lambda self, t: None
+        w = Gia()
+        w.resize(500, 300)
+        w.show()
+        QApplication.processEvents()
+        c = chup.Chup(w, True)
+        o = c.phu[0]
+        assert o.isWindow() and o.width() == o.screen().geometry().width(), "không phủ hết màn hình"
+        B, N = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        for t, x, y, b in ((QEvent.Type.MouseButtonPress, 20, 20, B), (QEvent.Type.MouseMove, 220, 120, B), (QEvent.Type.MouseButtonRelease, 220, 120, N)):
+            QApplication.sendEvent(o, QMouseEvent(t, QPointF(x, y), QPointF(o.mapToGlobal(QPointF(x, y))), B if t != QEvent.Type.MouseMove else N, b, Qt.KeyboardModifier.NoModifier))
+        im = QGuiApplication.clipboard().image()
+        k = o.anh.width() / o.width()
+        assert abs(im.width() - 200 * k) < 2 and abs(im.height() - 100 * k) < 2, (im.width(), im.height(), k)
+        assert chup.Bao.hien is not None and chup.Bao.hien.isVisible(), "không có thông báo"
+
+    from . import nen
     for n, g in (("OCR", ocr), ("Excel", lambda: drain(extra.to_excel(s, f("a.xlsx")))), ("PowerPoint", lambda: drain(extra.to_pptx(s, f("a.pptx")))), ("Trang web", lambda: drain(extra.to_html(s, f("a.html"), "a"))),
                  ("So sánh", lambda: drain(extra.compare(s, s, "a", "b"))), ("Kí số", sign), ("Giấy mẫu", lambda: more.paper("quiz", 595, 842, 1, 40)), ("Ghi chữ", lambda: overlay.text_src("Tiếng Việt")), ("Dấu", lambda: overlay.stamp_src("ĐÃ DUYỆT")),
-                 ("Sang Word", word), ("Font máy", fonts_ok)):
+                 ("Sang Word", word), ("Font máy", fonts_ok), ("Giao diện", giao_dien)) + ((("Chụp màn hình", chup_man_hinh),) if nen.WIN else ()):
         try:
             g()
             print("✓", n, file=out, flush=True)

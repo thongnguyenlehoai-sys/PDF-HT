@@ -17,7 +17,7 @@ THEMES = {
     "Nền trắng": None, "Giấy kem": ("mul", "#FFF3DC"), "Xanh dịu": ("mul", "#E3F0FB"), "Hồng phấn": ("mul", "#FBE9EC"),
     "Bảng xanh": ("inv", "#14432F"), "Ban đêm": ("inv", "#1B1D22"), "Nền đen": ("inv", "#000000"),
 }
-RECT = {"link", "redact", "white", "region", "snap", "area", "sign"}      # công cụ kéo khung
+RECT = {"link", "redact", "white", "region", "area", "sign"}      # công cụ kéo khung
 SEG = {"measure", "callout"}
 STYLABLE = {fitz.PDF_ANNOT_INK, fitz.PDF_ANNOT_LINE, fitz.PDF_ANNOT_SQUARE, fitz.PDF_ANNOT_CIRCLE, fitz.PDF_ANNOT_POLYGON, fitz.PDF_ANNOT_POLY_LINE}
 MAU = [("Đen", (0, 0, 0)), ("Đỏ", (.86, .15, .15)), ("Xanh dương", (.12, .39, .86)), ("Xanh lá", (.09, .6, .3)), ("Cam", (.95, .55, .1)),

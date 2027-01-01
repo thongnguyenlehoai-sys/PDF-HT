@@ -16,7 +16,7 @@ from .progress import run_task
 from .printing import PrintDialog
 
 TIPS = {"link": "Kéo một khung quanh chỗ muốn gắn liên kết.", "redact": "Kéo khung quanh phần cần che. Xong bấm “Xoá hẳn” ở thẻ Bảo vệ.", "white": "Kéo khung quanh phần muốn phủ trắng.",
-        "region": "Kéo khung quanh phần cần lấy chữ.", "snap": "Kéo khung để chụp vào bộ nhớ tạm, rồi ⌘V để dán.", "area": "Kéo khung quanh vùng cần tô sáng.", "sign": "Kéo khung chỗ hiện chữ kí số.",
+        "region": "Kéo khung quanh phần cần lấy chữ.", "area": "Kéo khung quanh vùng cần tô sáng.", "sign": "Kéo khung chỗ hiện chữ kí số.",
         "measure": "Kéo từ điểm đầu tới điểm cuối để đo. Giữ ⇧ để đo ngang hoặc dọc.", "callout": "Kéo từ chỗ cần chỉ tới chỗ đặt lời chú, rồi gõ chữ.",
         "place": "Bấm vào trang để đặt. Nhấn Esc khi xong."}
 
@@ -209,15 +209,6 @@ class Feat:
             a.set_info(title="PDF-HT", subject="Tô vùng")
             a.update(blend_mode="Multiply", opacity=.6)
             d.end([i])
-        elif t == "snap":
-            if not d.allow("copy"):
-                self.say(d.why("copy"))
-                return
-            q = fitz.Rect(r) * d.d[i].rotation_matrix
-            q.normalize()
-            pm = d.d[i].get_pixmap(matrix=fitz.Matrix(3, 3), clip=q)
-            QGuiApplication.clipboard().setImage(QImage(pm.samples, pm.width, pm.height, pm.stride, QImage.Format.Format_RGB888).copy())
-            self.say(f"✓ Đã chụp {pm.width} × {pm.height} điểm ảnh. Sang Word hay Zalo bấm ⌘V để dán.")
         elif t == "region":
             if not d.allow("copy"):
                 self.say(d.why("copy"))
@@ -597,9 +588,10 @@ class Feat:
             self._dropped([u.toLocalFile() for u in md.urls()])
             return
         t = tempfile.mkdtemp(prefix="pdfht_")
-        if md.hasImage():
+        anh = QGuiApplication.clipboard().image() if md.hasImage() else None
+        if anh is not None and not anh.isNull():
             p = os.path.join(t, "Ảnh dán.png")
-            QGuiApplication.clipboard().image().save(p)
+            anh.save(p)
         elif md.hasText() and md.text().strip():
             p = os.path.join(t, "Chữ dán.txt")
             with open(p, "w", encoding="utf-8") as f:

@@ -76,6 +76,34 @@ def hide_title(win):
         pass
 
 
+_thuc = [None]
+
+
+def giu_thuc(on):
+    """Đang đếm giờ thì xin macOS đừng cho ứng dụng "ngủ gật" (App Nap) khi nằm dưới cửa sổ khác. Máy vẫn được ngủ bình thường."""
+    try:
+        if bool(_thuc[0]) == on:
+            return
+        o = ctypes.CDLL(ctypes.util.find_library("objc"))
+        o.sel_registerName.restype = o.objc_getClass.restype = ctypes.c_void_p
+        o.sel_registerName.argtypes = o.objc_getClass.argtypes = [ctypes.c_char_p]
+        P = ctypes.c_void_p
+        goi = lambda *k: ctypes.CFUNCTYPE(P, P, P, *k)(("objc_msgSend", o))
+        sel = o.sel_registerName
+        pi = goi()(o.objc_getClass(b"NSProcessInfo"), sel(b"processInfo"))
+        if on:
+            vi = goi(ctypes.c_char_p)(o.objc_getClass(b"NSString"), sel(b"stringWithUTF8String:"), "Đồng hồ đếm ngược".encode())
+            # NSActivityUserInitiatedAllowingIdleSystemSleep
+            t = goi(ctypes.c_uint64, P)(pi, sel(b"beginActivityWithOptions:reason:"), 0x00FFFFFF & ~(1 << 20), vi)
+            _thuc[0] = goi()(t, sel(b"retain"))
+        else:
+            t, _thuc[0] = _thuc[0], None
+            goi(P)(pi, sel(b"endActivity:"), t)
+            goi()(t, sel(b"release"))
+    except Exception:
+        pass
+
+
 def uninstall():
     for t in NAMES:
         shutil.rmtree(os.path.join(SERV, t + ".workflow"), ignore_errors=True)
